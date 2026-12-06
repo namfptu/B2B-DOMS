@@ -58,6 +58,7 @@ namespace DMS.BUSINESS.Services.Auth
                 if (Status)
                 {
                     var account = _mapper.Map<AccountLoginDto>(authUser);
+                    account.AccountRights = BuildEffectiveRights(authUser);
                     var refreshToken = await GenerateRefreshToken(account.UserName);
                     if (Status)
                     {
@@ -175,16 +176,23 @@ namespace DMS.BUSINESS.Services.Auth
                     return null;
                 }
 
-                var account = await _dbContext.TblAdAccount.FirstOrDefaultAsync(x => x.UserName == refreshTokenDb.UserName);
+                var account = await _dbContext.TblAdAccount
+                    .Include(x => x.Account_AccountGroups)
+                        .ThenInclude(x => x.AccountGroup)
+                        .ThenInclude(x => x.ListAccountGroupRight)
+                    .Include(x => x.AccountRights)
+                    .FirstOrDefaultAsync(x => x.UserName == refreshTokenDb.UserName);
 
                 var refreshToken = await GenerateRefreshToken(refreshTokenDb.UserName);
 
                 if (Status)
                 {
                     var token = GeneratenJwtToken(refreshTokenDb.UserName, account.FullName);
+                    var accountLogin = _mapper.Map<AccountLoginDto>(account);
+                    accountLogin.AccountRights = BuildEffectiveRights(account);
                     return new()
                     {
-                        AccountInfo = _mapper.Map<AccountLoginDto>(account),
+                        AccountInfo = accountLogin,
                         AccessToken = token.Item1,
                         ExpireDate = token.Item2,
                         RefreshToken = refreshToken.Item1,
@@ -221,8 +229,9 @@ namespace DMS.BUSINESS.Services.Auth
 
             var account = await _dbContext.TblAdAccount
                 .Include(x => x.Account_AccountGroups)
-                .ThenInclude(x => x.AccountGroup)
-             
+                    .ThenInclude(x => x.AccountGroup)
+                    .ThenInclude(x => x.ListAccountGroupRight)
+                .Include(x => x.AccountRights)
                 .FirstOrDefaultAsync(
                 x => x.UserName.ToLower() == loginInfo.UserName.ToLower() &&
                 x.Password == Utils.CryptographyMD5(loginInfo.Password));
@@ -271,6 +280,37 @@ namespace DMS.BUSINESS.Services.Auth
         //}
 
       
+
+        private static List<AccountRightLoginDto> BuildEffectiveRights(TblAdAccount account)
+        {
+            var groupRights = account.Account_AccountGroups?
+                .Where(g => g.AccountGroup?.ListAccountGroupRight != null)
+                .SelectMany(g => g.AccountGroup.ListAccountGroupRight)
+                .Where(gr => gr.IsDeleted != true)
+                .Select(gr => gr.RightId) ?? Enumerable.Empty<string>();
+
+            var addedRights = account.AccountRights?
+                .Where(r => r.IsAdded == true)
+                .Select(r => r.RightId) ?? Enumerable.Empty<string>();
+
+            var removedRights = account.AccountRights?
+                .Where(r => r.IsRemoved == true)
+                .Select(r => r.RightId)
+                .ToHashSet() ?? new HashSet<string>();
+
+            return groupRights
+                .Concat(addedRights)
+                .Where(id => !string.IsNullOrWhiteSpace(id) && !removedRights.Contains(id))
+                .Distinct()
+                .Select(id => new AccountRightLoginDto
+                {
+                    UserName = account.UserName,
+                    RightId = id,
+                    IsAdded = true,
+                    IsRemoved = false,
+                })
+                .ToList();
+        }
 
         private (string, DateTime) GeneratenJwtToken(string? userName, string fullName)
         {

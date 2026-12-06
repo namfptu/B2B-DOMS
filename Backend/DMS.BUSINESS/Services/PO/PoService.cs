@@ -5,11 +5,12 @@ using DMS.BUSINESS.Dtos.PO;
 using DMS.CORE;
 using DMS.CORE.Entities.MD;
 using DMS.CORE.Entities.PO;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace DMS.BUSINESS.Services.PO
@@ -25,8 +26,39 @@ namespace DMS.BUSINESS.Services.PO
 
     public class PoService : GenericService<TblPoHhk, PoHhkDto>, IPoService
     {
-        public PoService(AppDbContext dbContext, IMapper mapper) : base(dbContext, mapper)
+        private readonly IHttpContextAccessor _httpContextAccessor;
+
+        public PoService(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor) : base(dbContext, mapper)
         {
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        /// <summary>
+        /// Trả về danh sách CustomerCode được phép truy cập nếu tài khoản thuộc nhóm CUSTOMER; null nếu là nhân viên nội bộ/admin.
+        /// </summary>
+        private async Task<List<string>?> GetScopedCustomerCodesAsync()
+        {
+            var userName = _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Name)?.Value;
+            if (string.IsNullOrWhiteSpace(userName))
+            {
+                return null;
+            }
+
+            var account = await _dbContext.TblAdAccount
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserName == userName);
+
+            if (account == null || !string.Equals(account.AccountType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return await _dbContext.TblAdAccountCustomer
+                .AsNoTracking()
+                .Where(x => x.UserName == userName && x.IsActive != false)
+                .Select(x => x.CustomerCode)
+                .Distinct()
+                .ToListAsync();
         }
 
         /// <summary>
@@ -36,6 +68,16 @@ namespace DMS.BUSINESS.Services.PO
         {
             try
             {
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null &&
+                    (string.IsNullOrWhiteSpace(createDto.CustomerCode) || !scopedCustomers.Contains(createDto.CustomerCode.Trim())))
+                {
+                    Status = false;
+                    MessageObject.Code = "403";
+                    MessageObject.Message = "Bạn không có quyền tạo đơn hàng cho khách hàng này.";
+                    return null;
+                }
+
                 using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
                 try
@@ -218,8 +260,14 @@ namespace DMS.BUSINESS.Services.PO
         {
             try
             {
-                var order = await _dbContext.TblPoHhk
-                    .FirstOrDefaultAsync(x => x.Code == code);
+                var query = _dbContext.TblPoHhk.Where(x => x.Code == code);
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null)
+                {
+                    query = query.Where(x => x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                }
+
+                var order = await query.FirstOrDefaultAsync();
 
                 return _mapper.Map<PoHhkDto>(order);
             }
@@ -239,6 +287,11 @@ namespace DMS.BUSINESS.Services.PO
             try
             {
                 var query = _dbContext.TblPoHhk.AsQueryable();
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null)
+                {
+                    query = query.Where(x => x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                }
 
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
@@ -268,6 +321,17 @@ namespace DMS.BUSINESS.Services.PO
         {
             try
             {
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null)
+                {
+                    var allowed = await _dbContext.TblPoHhk
+                        .AnyAsync(x => x.Code == headerCode && x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                    if (!allowed)
+                    {
+                        return new List<PoHhkDetailDto>();
+                    }
+                }
+
                 var details = await _dbContext.TblPoHhkDetail
                     .Where(x => x.HeaderCode == headerCode)
                     .OrderBy(x => x.NumberItem)
@@ -290,6 +354,17 @@ namespace DMS.BUSINESS.Services.PO
         {
             try
             {
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null)
+                {
+                    var allowed = await _dbContext.TblPoHhk
+                        .AnyAsync(x => x.Code == headerCode && x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                    if (!allowed)
+                    {
+                        return new List<PoHhkHistoryDto>();
+                    }
+                }
+
                 var history = await _dbContext.TblPoHhkHistory
                     .Where(x => x.HeaderCode == headerCode)
                     .OrderByDescending(x => x.StatusDate)
@@ -310,6 +385,11 @@ namespace DMS.BUSINESS.Services.PO
             try
             {
                 var query = _dbContext.TblPoHhk.AsQueryable();
+                var scopedCustomers = await GetScopedCustomerCodesAsync();
+                if (scopedCustomers != null)
+                {
+                    query = query.Where(x => x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                }
 
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {

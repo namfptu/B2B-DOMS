@@ -1,45 +1,25 @@
-import { Button, Card, Descriptions, Space, Tag, Typography } from 'antd';
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { Card, Descriptions, Space, Tag, Typography } from 'antd';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
 import { useAuthStore } from '@/store/authStore';
 
 const { Title, Text } = Typography;
 
 export function DashboardPage() {
-  const navigate = useNavigate();
-  const { user, permissions, logout } = useAuthStore();
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
+  const { user, permissions } = useAuthStore();
 
   return (
-    <div style={{ padding: 24, maxWidth: 960, margin: '0 auto' }}>
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card>
-        <Space
-          style={{ width: '100%', justifyContent: 'space-between', marginBottom: 20 }}
-          align="center"
-        >
-          <Space>
-            <UserOutlined style={{ fontSize: 22, color: '#1677FF' }} />
-            <div>
-              <Title level={4} style={{ margin: 0 }}>
-                SMO-DOMS Dashboard
-              </Title>
-              <Text type="secondary">
-                Phiên đăng nhập đã được xác thực thành công (AUTH-01)
-              </Text>
-            </div>
-          </Space>
-
-          <Button
-            danger
-            icon={<LogoutOutlined />}
-            onClick={handleLogout}
-          >
-            Đăng xuất
-          </Button>
+        <Space align="center" style={{ marginBottom: 16 }}>
+          <SafetyCertificateOutlined style={{ fontSize: 22, color: '#1677FF' }} />
+          <div>
+            <Title level={4} style={{ margin: 0 }}>
+              SMO-DOMS Dashboard
+            </Title>
+            <Text type="secondary">
+              Phiên làm việc đã được xác thực &amp; phân quyền RBAC (IAM-02)
+            </Text>
+          </div>
         </Space>
 
         <Descriptions bordered column={2} size="small">
@@ -52,8 +32,14 @@ export function DashboardPage() {
           <Descriptions.Item label="Loại tài khoản">
             <Tag color="blue">{user?.accountType || 'N/A'}</Tag>
           </Descriptions.Item>
-          <Descriptions.Item label="Số quyền (Rights)">
-            <Tag color="green">{permissions.length} quyền</Tag>
+          <Descriptions.Item label="Nhóm quyền">
+            {user?.accountGroups?.length
+              ? user.accountGroups.map((g) => (
+                  <Tag key={g.id ?? g.name} color="purple">
+                    {g.name}
+                  </Tag>
+                ))
+              : '-'}
           </Descriptions.Item>
           <Descriptions.Item label="Email">
             {user?.email || '-'}
@@ -61,9 +47,22 @@ export function DashboardPage() {
           <Descriptions.Item label="Số điện thoại">
             {user?.phoneNumber || '-'}
           </Descriptions.Item>
+          <Descriptions.Item label="Danh sách quyền (Rights)" span={2}>
+            {permissions.length > 0 ? (
+              <Space wrap size={[6, 6]}>
+                {permissions.map((right) => (
+                  <Tag key={right} color="green">
+                    {right}
+                  </Tag>
+                ))}
+              </Space>
+            ) : (
+              <Text type="secondary">Chưa có quyền được gán</Text>
+            )}
+          </Descriptions.Item>
         </Descriptions>
       </Card>
-    </div>
+    </Space>
   );
 }
 
