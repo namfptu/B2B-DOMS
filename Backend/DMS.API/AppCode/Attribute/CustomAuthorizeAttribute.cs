@@ -1,11 +1,12 @@
-﻿using DMS.BUSINESS.Services.AD;
+﻿using Common;
+using DMS.API.AppCode.Enum;
+using DMS.BUSINESS.Services.AD;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using DMS.API.AppCode.Enum;
-using Common;
 
 namespace DMS.API.AppCode.Attribute
 {
@@ -29,18 +30,27 @@ namespace DMS.API.AppCode.Attribute
 
                     var claims = securityToken.Claims.ToList();
                     var username = claims.FirstOrDefault(x => x.Type == ClaimTypes.Name)?.Value;
-                    var rightService = context.HttpContext.RequestServices.GetService(typeof(IRightService)) as RightService;
+                    var rightService = context.HttpContext.RequestServices.GetService(typeof(IRightService)) as IRightService;
+                    if (rightService == null)
+                    {
+                        context.Result = new UnauthorizedResult();
+                        return;
+                    }
 
-                    bool isRight = await rightService.CheckRight(Right, username);
+                    bool isRight = await rightService.CheckRight(Right, username ?? string.Empty);
                     if (!isRight)
                     {
                         var result = new TransferObject
                         {
                             Status = false
                         };
+                        result.MessageObject.Code = "403";
                         result.MessageObject.MessageType = MessageType.Error;
                         result.MessageObject.Message = $"Bạn chưa được phân quyền [{Right}]";
-                        context.Result = new OkObjectResult(result);
+                        context.Result = new ObjectResult(result)
+                        {
+                            StatusCode = StatusCodes.Status403Forbidden
+                        };
                         return;
                     }
                 }
