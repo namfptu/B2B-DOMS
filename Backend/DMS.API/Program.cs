@@ -1,5 +1,6 @@
 using System.Text;
 using DMS.API.AppCode.Extensions;
+using DMS.API.AppCode.Seed;
 using DMS.API.Hubs;
 using DMS.API.Middleware;
 using DMS.BUSINESS;
@@ -155,6 +156,7 @@ var app = builder.Build();
 // Middleware pipeline (thứ tự quan trọng)
 if (app.Environment.IsDevelopment())
 {
+    await DbSeeder.SeedAsync(app.Services);
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
