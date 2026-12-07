@@ -1006,6 +1006,14 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("CREATE_DATE");
 
+                    b.Property<decimal>("CreditLimit")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("CREDIT_LIMIT");
+
+                    b.Property<decimal>("CurrentDebt")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("CURRENT_DEBT");
+
                     b.Property<string>("CustomerCode")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)")

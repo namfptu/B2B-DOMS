@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -17,7 +18,7 @@ namespace DMS.API.Controllers.MD
         public readonly IAccountGroupService _service = service;
 
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R1.4.1")]
+        [CustomAuthorize(Right = Rights.IAM.GroupView)]
 
         public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
         {
@@ -37,7 +38,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R1.4.1")]
+        [CustomAuthorize(Right = Rights.IAM.GroupView)]
 
         public async Task<IActionResult> GetAll()
         {
@@ -57,7 +58,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpGet("GetDetail")]
-        [CustomAuthorize(Right = "R1.4.1")]
+        [CustomAuthorize(Right = Rights.IAM.GroupView)]
 
         public async Task<IActionResult> GetDetail(Guid code)
         {
@@ -77,7 +78,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R1.4.3")]
+        [CustomAuthorize(Right = Rights.IAM.GroupUpdate)]
 
         public async Task<IActionResult> Insert([FromBody] AccountGroupCreateDto accountGroup)
         {
@@ -100,7 +101,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R1.4.2")]
+        [CustomAuthorize(Right = Rights.IAM.GroupCreate)]
 
         public async Task<IActionResult> Update([FromBody] AccountGroupUpdateDto accountGroup)
         {

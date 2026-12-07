@@ -245,9 +245,23 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(data.Id))
+                    throw new ArgumentException("Id không được để trống");
 
-                _dbContext.TblMdUnitProduct.Update(_mapper.Map<TblMdUnitProduct>(data));
+                var entity = await _dbContext.TblMdUnitProduct.FirstOrDefaultAsync(x => x.Id == data.Id);
+                if (entity == null)
+                    throw new InvalidOperationException("Bản ghi không tồn tại");
 
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+
+                bool exists = await _dbContext.TblMdUnitProduct
+                    .AnyAsync(x => x.Code == data.Code && x.Id != data.Id);
+                if (exists)
+                    throw new InvalidOperationException("Mã code đã tồn tại");
+
+                _mapper.Map(data, entity);
+                _dbContext.TblMdUnitProduct.Update(entity);
                 await _dbContext.SaveChangesAsync();
             }
             catch (Exception ex)

@@ -15,8 +15,14 @@ using System.Text;
 using System.Threading.Tasks;
 namespace DMS.BUSINESS.Services.MD
 {
+    public class ProductListFilter : BaseFilter
+    {
+        public string? Type { get; set; }
+    }
+
     public interface IProductListService : IGenericService<TblMdProductList, ProductListDto>
     {
+        Task<PagedResponseDto> Search(ProductListFilter filter);
         Task<IList<ProductListDto>> GetAll(BaseMdFilter filter);
         Task UpdateInfo(ProductListCreateUpdateDto data);
         Task<ProductListCreateUpdateDto> AddCustom(ProductListCreateUpdateDto data);
@@ -28,21 +34,43 @@ namespace DMS.BUSINESS.Services.MD
     {
         public override async Task<PagedResponseDto> Search(BaseFilter filter)
         {
+            return await Search(new ProductListFilter
+            {
+                CurrentPage = filter.CurrentPage,
+                PageSize = filter.PageSize,
+                KeyWord = filter.KeyWord,
+                IsActive = filter.IsActive,
+                SortColumn = filter.SortColumn,
+                IsDescending = filter.IsDescending,
+                Fields = filter.Fields,
+            });
+        }
+
+        public async Task<PagedResponseDto> Search(ProductListFilter filter)
+        {
             try
             {
-                var query = _dbContext.TblMdProductList.Include(p => p.ProductType).Include(p => p.UnitProduct).AsQueryable();
+                var query = _dbContext.TblMdProductList
+                    .Include(p => p.ProductType)
+                    .Include(p => p.UnitProduct)
+                    .AsQueryable();
+
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.Name.ToString().Contains(filter.KeyWord) || x.Code.Contains(filter.KeyWord));
+                    var kw = filter.KeyWord.Trim();
+                    query = query.Where(x => x.Name.Contains(kw) || x.Code.Contains(kw));
+                }
+                if (!string.IsNullOrWhiteSpace(filter.Type))
+                {
+                    var typeCode = filter.Type.Trim();
+                    query = query.Where(x => x.Type == typeCode);
                 }
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
                 query = query.OrderByDescending(x => x.CreateDate);
-                var projectedQuery = query.ProjectTo<ProductListDto>(_mapper.ConfigurationProvider);
                 return await Paging(query, filter);
-
             }
             catch (Exception ex)
             {
@@ -111,6 +139,9 @@ namespace DMS.BUSINESS.Services.MD
             try
             {
                 data.Id = Guid.NewGuid().ToString();
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+                data.IsActive ??= true;
 
                 if (string.IsNullOrWhiteSpace(data.Code) ||
                     string.IsNullOrWhiteSpace(data.Name) ||
@@ -158,6 +189,14 @@ namespace DMS.BUSINESS.Services.MD
                 var entity = await _dbContext.TblMdProductList.FirstOrDefaultAsync(x => x.Id == data.Id);
                 if (entity == null)
                     throw new Exception("Không tìm thấy bản ghi cần cập nhật");
+
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+
+                bool duplicateCode = await _dbContext.TblMdProductList
+                    .AnyAsync(x => x.Code == data.Code && x.Id != data.Id);
+                if (duplicateCode)
+                    throw new Exception("Mã code đã tồn tại");
 
                 _mapper.Map(data, entity);
                 _dbContext.TblMdProductList.Update(entity);

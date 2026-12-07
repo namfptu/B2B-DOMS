@@ -8,6 +8,7 @@ import {
   ShoppingCartOutlined,
   TruckOutlined,
 } from '@ant-design/icons';
+import { PERMISSIONS } from '@/constants/permissions';
 
 export interface AppMenuItem {
   key: string;
@@ -27,17 +28,17 @@ export const APP_MENU_ITEMS: AppMenuItem[] = [
     key: '/orders-group',
     label: 'Đơn hàng',
     icon: <ShoppingCartOutlined />,
-    requiredRight: 'R.PO.VIEW',
+    requiredRight: PERMISSIONS.PO.VIEW,
     children: [
       {
         key: '/orders',
         label: 'Danh sách đơn hàng',
-        requiredRight: 'R.PO.VIEW',
+        requiredRight: PERMISSIONS.PO.VIEW,
       },
       {
         key: '/orders/create',
         label: 'Tạo đơn hàng',
-        requiredRight: 'R.PO.CREATE',
+        requiredRight: PERMISSIONS.PO.CREATE,
       },
     ],
   },
@@ -45,40 +46,40 @@ export const APP_MENU_ITEMS: AppMenuItem[] = [
     key: '/returns',
     label: 'Trả hàng',
     icon: <RollbackOutlined />,
-    requiredRight: 'R.PO.VIEW',
+    requiredRight: PERMISSIONS.RTN.VIEW,
   },
   {
     key: '/inventory',
     label: 'Tồn kho',
     icon: <InboxOutlined />,
-    requiredRight: 'R.INV.VIEW',
+    requiredRight: PERMISSIONS.INV.VIEW,
   },
   {
     key: '/vehicles',
     label: 'Vận tải',
     icon: <TruckOutlined />,
-    requiredRight: 'R.MDM.VIEW',
+    requiredRight: PERMISSIONS.MDM.VIEW,
   },
   {
     key: '/master-data',
     label: 'Danh mục',
     icon: <DatabaseOutlined />,
-    requiredRight: 'R.MDM.VIEW',
+    requiredRight: PERMISSIONS.MDM.VIEW,
     children: [
       {
         key: '/master-data/customers',
         label: 'Khách hàng & Công nợ',
-        requiredRight: 'R.MDM.VIEW',
+        requiredRight: PERMISSIONS.MDM.VIEW,
       },
       {
         key: '/master-data/products',
         label: 'Hàng hóa & ĐVT',
-        requiredRight: 'R.MDM.VIEW',
+        requiredRight: PERMISSIONS.MDM.VIEW,
       },
       {
         key: '/master-data/storages',
         label: 'Kho bãi & Điểm giao',
-        requiredRight: 'R.MDM.VIEW',
+        requiredRight: PERMISSIONS.MDM.VIEW,
       },
     ],
   },
@@ -86,17 +87,17 @@ export const APP_MENU_ITEMS: AppMenuItem[] = [
     key: '/system',
     label: 'Hệ thống',
     icon: <SettingOutlined />,
-    requiredRight: 'R.IAM.ADMIN',
+    requiredRight: PERMISSIONS.IAM.ACCOUNT_VIEW,
     children: [
       {
         key: '/system/accounts',
         label: 'Tài khoản & Phân quyền',
-        requiredRight: 'R.IAM.ADMIN',
+        requiredRight: PERMISSIONS.IAM.ACCOUNT_VIEW,
       },
       {
         key: '/system/logs',
         label: 'Nhật ký thao tác',
-        requiredRight: 'R.IAM.ADMIN',
+        requiredRight: PERMISSIONS.SYS.LOG_VIEW,
       },
     ],
   },

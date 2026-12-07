@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -33,7 +34,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R1.3.1")]
+        [CustomAuthorize(Right = Rights.IAM.AccountView)]
 
         public async Task<IActionResult> Search([FromQuery] AccountFilter filter)
         {
@@ -60,7 +61,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R1.3.1")]
+        [CustomAuthorize(Right = Rights.IAM.AccountView)]
 
         public async Task<IActionResult> GetAll([FromQuery] AccountFilterLite filter)
         {
@@ -80,7 +81,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpGet("GetDetail")]
-        [CustomAuthorize(Right = "R1.3.1")]
+        [CustomAuthorize(Right = Rights.IAM.AccountView)]
 
         public async Task<IActionResult> GetDetail(string userName)
         {
@@ -100,7 +101,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R1.3.3")]
+        [CustomAuthorize(Right = Rights.IAM.AccountUpdate)]
 
         public async Task<IActionResult> Insert([FromBody] AccountCreateDto account)
         {
@@ -123,7 +124,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R1.3.2")]
+        [CustomAuthorize(Right = Rights.IAM.AccountCreate)]
 
         public async Task<IActionResult> Update([FromBody] AccountUpdateDto account)
         {
@@ -165,7 +166,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPut("UpdateInformation")]
-        [CustomAuthorize(Right = "R1.3.2")]
+        [CustomAuthorize(Right = Rights.IAM.AccountCreate)]
 
         public async Task<IActionResult> UpdateInformation([FromBody] AccountUpdateInformationDto account)
         {

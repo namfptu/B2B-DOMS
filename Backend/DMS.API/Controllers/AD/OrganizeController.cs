@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -18,7 +19,7 @@ namespace DMS.API.Controllers.AD
             _service = service;
         }
 
-        [CustomAuthorize(Right = "R1.1.1")]       
+        [CustomAuthorize(Right = Rights.IAM.OrganizeView)]       
         [HttpGet("GetOrganizeTree")]
         public async Task<IActionResult> GetOrganizeTree()
         {
