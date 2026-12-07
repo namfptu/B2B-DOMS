@@ -1,3 +1,4 @@
+using DMS.COMMON.Constants;
 using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
@@ -26,7 +27,7 @@ namespace DMS.API.Controllers.PO
         /// Create a new purchase order with details and initial history
         /// </summary>
         [HttpPost("Create")]
-        [CustomAuthorize(Right = "R.PO.CREATE")]
+        [CustomAuthorize(Right = Rights.PO.Create)]
         public async Task<IActionResult> CreateOrder([FromBody] PoHhkCreateDto createDto)
         {
             var transferObject = new TransferObject();
@@ -66,7 +67,7 @@ namespace DMS.API.Controllers.PO
         /// Get order by code
         /// </summary>
         [HttpGet("GetByCode/{code}")]
-        [CustomAuthorize(Right = "R.PO.VIEW")]
+        [CustomAuthorize(Right = Rights.PO.View)]
         public async Task<IActionResult> GetByCode([FromRoute] string code)
         {
             var transferObject = new TransferObject();
@@ -91,7 +92,7 @@ namespace DMS.API.Controllers.PO
         /// Search orders with pagination
         /// </summary>
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R.PO.VIEW")]
+        [CustomAuthorize(Right = Rights.PO.View)]
         public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
         {
             var transferObject = new TransferObject();
@@ -115,7 +116,7 @@ namespace DMS.API.Controllers.PO
         /// Get all orders (simple list without pagination)
         /// </summary>
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R.PO.VIEW")]
+        [CustomAuthorize(Right = Rights.PO.View)]
         public async Task<IActionResult> GetAll([FromQuery] BaseFilter filter)
         {
             var transferObject = new TransferObject();
@@ -139,7 +140,7 @@ namespace DMS.API.Controllers.PO
         /// Get order details by header code
         /// </summary>
         [HttpGet("GetDetails/{headerCode}")]
-        [CustomAuthorize(Right = "R.PO.VIEW")]
+        [CustomAuthorize(Right = Rights.PO.View)]
         public async Task<IActionResult> GetDetails([FromRoute] string headerCode)
         {
             var transferObject = new TransferObject();
@@ -163,7 +164,7 @@ namespace DMS.API.Controllers.PO
         /// Get order history by header code
         /// </summary>
         [HttpGet("GetHistory/{headerCode}")]
-        [CustomAuthorize(Right = "R.PO.VIEW")]
+        [CustomAuthorize(Right = Rights.PO.View)]
         public async Task<IActionResult> GetHistory([FromRoute] string headerCode)
         {
             var transferObject = new TransferObject();

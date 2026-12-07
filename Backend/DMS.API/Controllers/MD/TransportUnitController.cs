@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -18,7 +19,7 @@ namespace DMS.API.Controllers.MD
         public readonly ITransportUnitService _service = service;
 
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R2.8.1")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
         {
@@ -39,7 +40,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R2.8.1")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
         {
@@ -58,7 +59,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R2.8.2")]
+        [CustomAuthorize(Right = Rights.MDM.Create)]
 
         public async Task<IActionResult> Create([FromBody] TransportUnitDto data)
         {
@@ -80,7 +81,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R2.8.3")]
+        [CustomAuthorize(Right = Rights.MDM.Update)]
 
         public async Task<IActionResult> Update([FromBody] TransportUnitDto data)
         {

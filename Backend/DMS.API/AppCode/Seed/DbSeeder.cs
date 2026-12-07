@@ -1,6 +1,11 @@
+using Common;
 using Common.Util;
+using DMS.API.AppCode.Util;
+using DMS.COMMON.Constants;
 using DMS.CORE;
 using DMS.CORE.Entities.AD;
+using DMS.CORE.Entities.MD;
+using DMS.CORE.Entities.MD.Attributes;
 using Microsoft.EntityFrameworkCore;
 
 namespace DMS.API.AppCode.Seed
@@ -21,16 +26,46 @@ namespace DMS.API.AppCode.Seed
             var now = DateTime.UtcNow;
             var defaultPasswordHash = Utils.CryptographyMD5("123456");
 
-            // 1. Seed Rights (Quyền cơ bản)
+            // 1. Seed Rights (Cây quyền đồng bộ 1:1 với Rights.cs)
             var rights = new List<TblAdRight>
             {
-                new() { Id = "R.IAM.ADMIN", Name = "Quản trị hệ thống", OrderNumber = 1, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.PO.VIEW", Name = "Xem đơn hàng", OrderNumber = 2, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.PO.CREATE", Name = "Tạo đơn hàng", OrderNumber = 3, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.PO.APPROVE", Name = "Phê duyệt đơn hàng", OrderNumber = 4, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.PO.WEIGH", Name = "Ghi nhận cân trạm", OrderNumber = 5, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.INV.VIEW", Name = "Xem tồn kho", OrderNumber = 6, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
-                new() { Id = "R.MDM.VIEW", Name = "Xem danh mục", OrderNumber = 7, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                // Nhóm cha (PId = "R")
+                new() { Id = Rights.IAM.GroupRoot, PId = "R", Name = "Quản trị & Phân quyền (IAM)", OrderNumber = 1, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.AccountView, PId = Rights.IAM.GroupRoot, Name = "Xem danh sách tài khoản", OrderNumber = 2, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.AccountCreate, PId = Rights.IAM.GroupRoot, Name = "Tạo mới tài khoản", OrderNumber = 3, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.AccountUpdate, PId = Rights.IAM.GroupRoot, Name = "Cập nhật tài khoản", OrderNumber = 4, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.GroupView, PId = Rights.IAM.GroupRoot, Name = "Xem nhóm quyền", OrderNumber = 5, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.GroupCreate, PId = Rights.IAM.GroupRoot, Name = "Tạo nhóm quyền", OrderNumber = 6, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.GroupUpdate, PId = Rights.IAM.GroupRoot, Name = "Cập nhật nhóm quyền", OrderNumber = 7, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.RightView, PId = Rights.IAM.GroupRoot, Name = "Xem danh sách quyền", OrderNumber = 8, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.RightManage, PId = Rights.IAM.GroupRoot, Name = "Quản lý cây quyền", OrderNumber = 9, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.IAM.OrganizeView, PId = Rights.IAM.GroupRoot, Name = "Xem cơ cấu tổ chức", OrderNumber = 10, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+
+                new() { Id = Rights.MDM.GroupRoot, PId = "R", Name = "Danh mục dùng chung (MDM)", OrderNumber = 11, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.MDM.View, PId = Rights.MDM.GroupRoot, Name = "Xem danh mục", OrderNumber = 12, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.MDM.Create, PId = Rights.MDM.GroupRoot, Name = "Thêm danh mục", OrderNumber = 13, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.MDM.Update, PId = Rights.MDM.GroupRoot, Name = "Cập nhật danh mục", OrderNumber = 14, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.MDM.Delete, PId = Rights.MDM.GroupRoot, Name = "Xóa danh mục", OrderNumber = 15, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+
+                new() { Id = Rights.PO.GroupRoot, PId = "R", Name = "Quản lý đơn hàng (PO)", OrderNumber = 16, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.View, PId = Rights.PO.GroupRoot, Name = "Xem đơn hàng", OrderNumber = 17, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.Create, PId = Rights.PO.GroupRoot, Name = "Tạo đơn hàng", OrderNumber = 18, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.Update, PId = Rights.PO.GroupRoot, Name = "Cập nhật đơn hàng", OrderNumber = 19, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.Approve, PId = Rights.PO.GroupRoot, Name = "Phê duyệt / Từ chối đơn", OrderNumber = 20, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.Cancel, PId = Rights.PO.GroupRoot, Name = "Hủy đơn hàng", OrderNumber = 21, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.PO.Delivery, PId = Rights.PO.GroupRoot, Name = "Ghi nhận cân trạm thực xuất", OrderNumber = 22, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+
+                new() { Id = Rights.RTN.GroupRoot, PId = "R", Name = "Quản lý trả hàng (RTN)", OrderNumber = 23, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.RTN.View, PId = Rights.RTN.GroupRoot, Name = "Xem phiếu trả hàng", OrderNumber = 24, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.RTN.Create, PId = Rights.RTN.GroupRoot, Name = "Tạo phiếu trả hàng", OrderNumber = 25, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.RTN.Approve, PId = Rights.RTN.GroupRoot, Name = "Duyệt nhập kho trả hàng", OrderNumber = 26, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+
+                new() { Id = Rights.INV.GroupRoot, PId = "R", Name = "Kiểm soát tồn kho (INV)", OrderNumber = 27, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.INV.View, PId = Rights.INV.GroupRoot, Name = "Xem tồn kho khả dụng", OrderNumber = 28, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.INV.Manage, PId = Rights.INV.GroupRoot, Name = "Điều chỉnh tồn kho", OrderNumber = 29, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+
+                new() { Id = Rights.SYS.GroupRoot, PId = "R", Name = "Hệ thống & Nhật ký (SYS)", OrderNumber = 30, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Rights.SYS.LogView, PId = Rights.SYS.GroupRoot, Name = "Xem nhật ký hệ thống", OrderNumber = 31, IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
             };
 
             foreach (var right in rights)
@@ -43,42 +78,47 @@ namespace DMS.API.AppCode.Seed
             await db.SaveChangesAsync();
 
             // 2. Seed Account Groups (Roles)
+            var allLeafRights = rights
+                .Where(r => r.PId != "R")
+                .Select(r => r.Id)
+                .ToArray();
+
             var roleConfigs = new[]
             {
                 new
                 {
                     RoleCode = "ADMIN",
                     Name = "Quản trị hệ thống",
-                    Notes = "Toàn quyền quản trị hệ thống SMO-DOMS",
-                    Rights = new[] { "R.IAM.ADMIN", "R.PO.VIEW", "R.PO.CREATE", "R.PO.APPROVE", "R.PO.WEIGH", "R.INV.VIEW", "R.MDM.VIEW" }
+                    Notes = "Toàn quyền quản trị hệ thống",
+                    Rights = allLeafRights
                 },
                 new
                 {
                     RoleCode = "MANAGER",
                     Name = "Ban Giám đốc / Quản lý",
                     Notes = "Phê duyệt đơn hàng và xem báo cáo điều hành",
-                    Rights = new[] { "R.PO.VIEW", "R.PO.APPROVE", "R.INV.VIEW", "R.MDM.VIEW" }
+                    Rights = new[] { Rights.PO.View, Rights.PO.Approve, Rights.PO.Cancel, Rights.RTN.View, Rights.INV.View, Rights.MDM.View, Rights.SYS.LogView }
                 },
                 new
                 {
                     RoleCode = "DISPATCHER",
                     Name = "Điều phối viên",
                     Notes = "Tạo đơn, điều phối xe và kiểm tra tải trọng",
-                    Rights = new[] { "R.PO.VIEW", "R.PO.CREATE", "R.INV.VIEW", "R.MDM.VIEW" }
+                    Rights = new[] { Rights.PO.View, Rights.PO.Create, Rights.PO.Update, Rights.PO.Cancel, Rights.RTN.View, Rights.INV.View, Rights.MDM.View, Rights.MDM.Create, Rights.MDM.Update }
                 },
                 new
                 {
                     RoleCode = "WAREHOUSE",
                     Name = "Thủ kho / Trạm cân",
                     Notes = "Ghi nhận cân trạm thực xuất và giám sát tồn kho",
-                    Rights = new[] { "R.PO.VIEW", "R.PO.WEIGH", "R.INV.VIEW" }
+                    Rights = new[] { Rights.PO.View, Rights.PO.Delivery, Rights.RTN.View, Rights.RTN.Approve, Rights.INV.View, Rights.INV.Manage }
                 },
                 new
                 {
                     RoleCode = "CUSTOMER",
                     Name = "Khách hàng / Đại lý B2B",
                     Notes = "Đặt đơn hàng và theo dõi trạng thái đơn của đại lý",
-                    Rights = new[] { "R.PO.VIEW", "R.PO.CREATE" }
+                    Rights = new[] { Rights.PO.View, Rights.PO.Create, Rights.PO.Update, Rights.PO.Cancel, Rights.RTN.View, Rights.RTN.Create }
                 },
             };
 
@@ -173,6 +213,199 @@ namespace DMS.API.AppCode.Seed
                 }
             }
 
+            await db.SaveChangesAsync();
+
+            // 4. Seed System & Auth Messages vào T_AD_MESSAGE + nạp vào Cache
+            var messages = new List<TblAdMessage>
+            {
+                new() { Code = "0001", Lang = "vi", Value = "Có lỗi hệ thống xảy ra, vui lòng thử lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0100", Lang = "vi", Value = "Thêm mới dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0101", Lang = "vi", Value = "Thêm mới dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0103", Lang = "vi", Value = "Cập nhật dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0104", Lang = "vi", Value = "Cập nhật dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1000", Lang = "vi", Value = "Đăng nhập thất bại, vui lòng thử lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1001", Lang = "vi", Value = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1002", Lang = "vi", Value = "Tên đăng nhập hoặc mật khẩu không đúng.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1003", Lang = "vi", Value = "Tài khoản của bạn đã bị khóa.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1004", Lang = "vi", Value = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "1005", Lang = "vi", Value = "Refresh token không hợp lệ hoặc đã hết hạn.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "2000", Lang = "vi", Value = "Không thể tải dữ liệu, vui lòng thử lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var m in messages)
+            {
+                if (!await db.TblAdMessage.AnyAsync(x => x.Code == m.Code))
+                {
+                    await db.TblAdMessage.AddAsync(m);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            var allMessages = await db.TblAdMessage
+                .AsNoTracking()
+                .Where(x => x.IsDeleted != true)
+                .ToListAsync();
+            foreach (var m in allMessages)
+            {
+                MessageUtil.AddToCache(new MessageObject
+                {
+                    Code = m.Code,
+                    Language = m.Lang,
+                    Message = m.Value,
+                });
+            }
+
+            // 5. Seed Khách hàng & Công nợ B2B (MDM-01)
+            var customers = new List<TblMdCustomer>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    CustomerCode = "CUST001",
+                    FullName = "Công ty TNHH VLXD Tuấn Phát",
+                    ShortName = "Tuấn Phát",
+                    Address = "Số 125 Đường Nguyễn Văn Linh, Q.7, TP.HCM",
+                    VatNumber = "0312456789",
+                    Email = "daily@tuanphat.vn",
+                    Phone = "0901000005",
+                    CreditLimit = 500_000_000m,
+                    CurrentDebt = 120_000_000m,
+                    IsSendOnlyReject = false,
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    CustomerCode = "CUST002",
+                    FullName = "Công ty CP Thương mại Hoàng Long",
+                    ShortName = "Hoàng Long",
+                    Address = "KCN Sóng Thần 2, TP. Dĩ An, Bình Dương",
+                    VatNumber = "3701987654",
+                    Email = "muahang@hoanglong.vn",
+                    Phone = "0902345678",
+                    CreditLimit = 300_000_000m,
+                    CurrentDebt = 255_000_000m,
+                    IsSendOnlyReject = false,
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    CustomerCode = "CUST003",
+                    FullName = "Đại lý Xăng dầu & Gas Minh Anh",
+                    ShortName = "Minh Anh Gas",
+                    Address = "45 Quốc lộ 1A, H. Bình Chánh, TP.HCM",
+                    VatNumber = "0309876543",
+                    Email = "minhanh.gas@gmail.com",
+                    Phone = "0903456789",
+                    CreditLimit = 200_000_000m,
+                    CurrentDebt = 215_000_000m,
+                    IsSendOnlyReject = true,
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    CustomerCode = "CUST004",
+                    FullName = "Công ty TNHH Xây dựng Thành Công",
+                    ShortName = "Thành Công",
+                    Address = "88 Lê Lợi, Q. Hải Châu, TP. Đà Nẵng",
+                    VatNumber = "0401122334",
+                    Email = "ketoan@thanhcong.vn",
+                    Phone = "0905112233",
+                    CreditLimit = 1_000_000_000m,
+                    CurrentDebt = 0m,
+                    IsSendOnlyReject = false,
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    CustomerCode = "CUST005",
+                    FullName = "Cửa hàng VLXD Phú Quý",
+                    ShortName = "Phú Quý",
+                    Address = "12 Trần Hưng Đạo, TP. Biên Hòa, Đồng Nai",
+                    VatNumber = "3602233445",
+                    Email = "phuquy.vlxd@gmail.com",
+                    Phone = "0908998877",
+                    CreditLimit = 100_000_000m,
+                    CurrentDebt = 0m,
+                    IsSendOnlyReject = false,
+                    IsActive = false,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+            };
+
+            foreach (var cust in customers)
+            {
+                if (!await db.TblMdCustomer.AnyAsync(c => c.CustomerCode == cust.CustomerCode))
+                {
+                    await db.TblMdCustomer.AddAsync(cust);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 6. Seed Nhóm sản phẩm, Đơn vị tính & Danh mục Sản phẩm (MDM-02)
+            var productTypes = new List<TblMdProductType>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "PT_GAS_BINH", Name = "Gas bình dân dụng & công nghiệp", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "PT_GAS_BON", Name = "Gas bồn / LPG rời", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "PT_DUNG_MOI", Name = "Dung môi & Hóa chất công nghiệp", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "PT_PHU_KIEN", Name = "Phụ kiện & Vật tư ngành Gas", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var pt in productTypes)
+            {
+                if (!await db.TblMdProductType.AnyAsync(x => x.Code == pt.Code))
+                {
+                    await db.TblMdProductType.AddAsync(pt);
+                }
+            }
+
+            var unitProducts = new List<TblMdUnitProduct>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "BINH", Name = "Bình", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TAN", Name = "Tấn", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "KG", Name = "Kilogram", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "LIT", Name = "Lít", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "CAI", Name = "Cái", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var unit in unitProducts)
+            {
+                if (!await db.TblMdUnitProduct.AnyAsync(x => x.Code == unit.Code))
+                {
+                    await db.TblMdUnitProduct.AddAsync(unit);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            var products = new List<TblMdProductList>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "LPG-12KG", Name = "Gas bình dân dụng 12kg", Type = "PT_GAS_BINH", Unit = "BINH", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "LPG-45KG", Name = "Gas bình công nghiệp 45kg", Type = "PT_GAS_BINH", Unit = "BINH", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "LPG-BULK", Name = "Gas bồn công nghiệp LPG", Type = "PT_GAS_BON", Unit = "TAN", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "SOL-HEX", Name = "Dung môi Hexane công nghiệp", Type = "PT_DUNG_MOI", Unit = "LIT", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "ACC-VAN", Name = "Van điều áp công nghiệp", Type = "PT_PHU_KIEN", Unit = "CAI", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "LPG-06KG", Name = "Gas bình mini 6kg", Type = "PT_GAS_BINH", Unit = "BINH", IsActive = false, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var prod in products)
+            {
+                if (!await db.TblMdProductList.AnyAsync(x => x.Code == prod.Code))
+                {
+                    await db.TblMdProductList.AddAsync(prod);
+                }
+            }
             await db.SaveChangesAsync();
         }
     }

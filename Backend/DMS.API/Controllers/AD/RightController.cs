@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -17,7 +18,7 @@ namespace DMS.API.Controllers.AD
         public readonly IRightService _service = service;
 
         [HttpGet("GetRightTree")]
-        [CustomAuthorize(Right = "R1.1.1")]
+        [CustomAuthorize(Right = Rights.IAM.RightView)]
 
         public async Task<IActionResult> GetRightTree()
         {
@@ -55,7 +56,7 @@ namespace DMS.API.Controllers.AD
         }
 
         [HttpPut("Update-Order")]
-        [CustomAuthorize(Right = "R1.1.2")]
+        [CustomAuthorize(Right = Rights.IAM.RightManage)]
 
         public async Task<IActionResult> UpdateRight([FromBody] RightDto moduleDto)
         {
@@ -77,7 +78,7 @@ namespace DMS.API.Controllers.AD
         }
 
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R1.1.3")]
+        [CustomAuthorize(Right = Rights.IAM.RightManage)]
 
         public async Task<IActionResult> Insert([FromBody] RightDto rightDto)
         {
@@ -100,7 +101,7 @@ namespace DMS.API.Controllers.AD
         }
 
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R1.1.2")]
+        [CustomAuthorize(Right = Rights.IAM.RightManage)]
 
         public async Task<IActionResult> Update([FromBody] RightDto moduleDto)
         {

@@ -52,7 +52,13 @@ namespace DMS.BUSINESS.Services.MD
                 var query = _dbContext.TblMdCustomer.AsQueryable();
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.CustomerCode.ToString().Contains(filter.KeyWord) || x.FullName.Contains(filter.KeyWord));
+                    var keyword = filter.KeyWord.Trim();
+                    query = query.Where(x =>
+                        (x.CustomerCode != null && x.CustomerCode.Contains(keyword)) ||
+                        (x.FullName != null && x.FullName.Contains(keyword)) ||
+                        (x.ShortName != null && x.ShortName.Contains(keyword)) ||
+                        (x.VatNumber != null && x.VatNumber.Contains(keyword)) ||
+                        (x.Phone != null && x.Phone.Contains(keyword)));
                 }
                 if (filter.IsActive.HasValue)
                 {
@@ -286,16 +292,15 @@ namespace DMS.BUSINESS.Services.MD
                 if (string.IsNullOrWhiteSpace(Dto.FullName))
                     throw new Exception("Tên khách hàng không được để trống");
 
-                else
-                {
-                   
-                    //if (!System.Text.RegularExpressions.Regex.IsMatch(Dto.Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                    //    errors.Add("Định dạng email không hợp lệ");
-                    //string cleanPhone = Dto.Phone.Trim().Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", "");
-                    //if (!System.Text.RegularExpressions.Regex.IsMatch(cleanPhone, @"^0\d{9,10}$"))
-                    //    errors.Add("Số điện thoại không hợp lệ (phải là 10-11 chữ số và bắt đầu bằng 0)");
-                }
-                    bool exists = await _dbContext.TblMdCustomer
+                if (Dto.CreditLimit < 0)
+                    throw new Exception("Hạn mức tín dụng không được âm");
+
+                if (Dto.CurrentDebt < 0)
+                    throw new Exception("Công nợ hiện tại không được âm");
+
+                Dto.IsActive ??= true;
+
+                bool exists = await _dbContext.TblMdCustomer
                         .AnyAsync(x => x.CustomerCode == Dto.CustomerCode);
 
                 if (exists)
@@ -342,6 +347,12 @@ namespace DMS.BUSINESS.Services.MD
 
                 if (string.IsNullOrWhiteSpace(Dto.FullName))
                     throw new ArgumentException("Tên không được để trống");
+
+                if (Dto.CreditLimit < 0)
+                    throw new ArgumentException("Hạn mức tín dụng không được âm");
+
+                if (Dto.CurrentDebt < 0)
+                    throw new ArgumentException("Công nợ hiện tại không được âm");
                 
                 else
                 {
