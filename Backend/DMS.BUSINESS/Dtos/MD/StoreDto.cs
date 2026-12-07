@@ -18,23 +18,14 @@ namespace DMS.BUSINESS.Dtos.MD
         [Key]
         public string? Id { get; set; }
         [Required]
-        public string Code { get; set; }
+        public string Code { get; set; } = string.Empty;
         [Required]
-
-        public string Text { get; set; }
-        [Required]
-
-        public string OrgCode { get; set; }
-        [Required]
-
-        public string DischardPoint { get; set; }
-        [Required]
-
-        public string Email { get; set; }
-        [Required]
-
-        public string Phone { get; set; }
-        public string Description { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public string OrgCode { get; set; } = string.Empty;
+        public string DischardPoint { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
 
 
         public void Mapping(Profile profile)

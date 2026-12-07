@@ -60,7 +60,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = Rights.MDM.Create)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Insert([FromBody] StorageDto data)
         {
@@ -81,7 +81,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("ImportExcel")]
-        [CustomAuthorize(Right = Rights.MDM.Delete)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
@@ -125,7 +125,7 @@ namespace DMS.API.Controllers.MD
         
         
         [HttpPut("Update")]
-        [CustomAuthorize(Right = Rights.MDM.Update)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Update([FromBody] StorageDto data)
         {
@@ -146,6 +146,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();

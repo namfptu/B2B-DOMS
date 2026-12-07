@@ -169,10 +169,10 @@ namespace DMS.API.AppCode.Seed
             // 3. Seed Accounts theo từng Role (mật khẩu mặc định: 123456)
             var accounts = new[]
             {
-                new { UserName = "admin", FullName = "Quản trị viên Hệ thống", AccountType = "ADMIN", Email = "admin@smo-doms.vn", Phone = "0901000001", RoleCode = "ADMIN" },
-                new { UserName = "quanly", FullName = "Nguyễn Văn Quản Lý", AccountType = "STAFF", Email = "quanly@smo-doms.vn", Phone = "0901000002", RoleCode = "MANAGER" },
-                new { UserName = "dieuphoi", FullName = "Trần Thị Điều Phối", AccountType = "STAFF", Email = "dieuphoi@smo-doms.vn", Phone = "0901000003", RoleCode = "DISPATCHER" },
-                new { UserName = "thukho", FullName = "Lê Văn Thủ Kho", AccountType = "STAFF", Email = "thukho@smo-doms.vn", Phone = "0901000004", RoleCode = "WAREHOUSE" },
+                new { UserName = "admin", FullName = "Quản trị viên Hệ thống", AccountType = "ADMIN", Email = "admin@B2B-DOMS.vn", Phone = "0901000001", RoleCode = "ADMIN" },
+                new { UserName = "quanly", FullName = "Nguyễn Văn Quản Lý", AccountType = "STAFF", Email = "quanly@B2B-DOMS.vn", Phone = "0901000002", RoleCode = "MANAGER" },
+                new { UserName = "dieuphoi", FullName = "Trần Thị Điều Phối", AccountType = "STAFF", Email = "dieuphoi@B2B-DOMS.vn", Phone = "0901000003", RoleCode = "DISPATCHER" },
+                new { UserName = "thukho", FullName = "Lê Văn Thủ Kho", AccountType = "STAFF", Email = "thukho@B2B-DOMS.vn", Phone = "0901000004", RoleCode = "WAREHOUSE" },
                 new { UserName = "khachhang", FullName = "Đại lý VLXD Tuấn Phát", AccountType = "CUSTOMER", Email = "daily@tuanphat.vn", Phone = "0901000005", RoleCode = "CUSTOMER" },
             };
 
@@ -223,6 +223,8 @@ namespace DMS.API.AppCode.Seed
                 new() { Code = "0101", Lang = "vi", Value = "Thêm mới dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "0103", Lang = "vi", Value = "Cập nhật dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "0104", Lang = "vi", Value = "Cập nhật dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0105", Lang = "vi", Value = "Xóa dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0106", Lang = "vi", Value = "Xóa dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1000", Lang = "vi", Value = "Đăng nhập thất bại, vui lòng thử lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1001", Lang = "vi", Value = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1002", Lang = "vi", Value = "Tên đăng nhập hoặc mật khẩu không đúng.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
@@ -404,6 +406,109 @@ namespace DMS.API.AppCode.Seed
                 if (!await db.TblMdProductList.AnyAsync(x => x.Code == prod.Code))
                 {
                     await db.TblMdProductList.AddAsync(prod);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 7. Seed Kho xuất hàng, Cửa hàng & Điểm dỡ hàng (MDM-03, LOG-02)
+            var storages = new List<TblMdStorage>
+            {
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-HCM", Name = "Kho tổng Nhà Bè - TP.HCM", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-BD", Name = "Kho trung chuyển Sóng Thần - Bình Dương", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-DN", Name = "Kho miền Trung - Liên Chiểu, Đà Nẵng", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-CT", Name = "Kho Cần Thơ (Đang bảo trì)", IsActive = false, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var st in storages)
+            {
+                if (!await db.TblMdStorage.AnyAsync(x => x.Code == st.Code))
+                {
+                    await db.TblMdStorage.AddAsync(st);
+                }
+            }
+
+            var stores = new List<TblMdStore>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-HCM01",
+                    Text = "Cửa hàng Gas & VLXD Quận 7",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "UDP-TP01",
+                    Email = "cuahangq7@B2B-DOMS.vn",
+                    Phone = "02838123456",
+                    Description = "Điểm phân phối bán lẻ khu vực Nam Sài Gòn",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-BD01",
+                    Text = "Trạm chiết nạp & Cửa hàng Dĩ An",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "UDP-HL01",
+                    Email = "dian.store@B2B-DOMS.vn",
+                    Phone = "02743899001",
+                    Description = "Điểm giao nhận KCN Sóng Thần 2",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-DN01",
+                    Text = "Cửa hàng phân phối Hải Châu",
+                    OrgCode = "ORG-MT",
+                    DischardPoint = "UDP-TC01",
+                    Email = "danang.store@B2B-DOMS.vn",
+                    Phone = "02363555666",
+                    Description = "Điểm bán khu vực trung tâm Đà Nẵng",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-OLD01",
+                    Text = "Điểm bán tạm ngưng Thủ Đức",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "",
+                    Email = "thuduc.old@B2B-DOMS.vn",
+                    Phone = "02837111222",
+                    Description = "Tạm ngưng hoạt động để nâng cấp kho bãi",
+                    IsActive = false,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+            };
+
+            foreach (var store in stores)
+            {
+                if (!await db.TblMdStore.AnyAsync(x => x.Code == store.Code))
+                {
+                    await db.TblMdStore.AddAsync(store);
+                }
+            }
+
+            var unloadPoints = new List<TblMdUnLoadPoint>
+            {
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TP01", Name = "Kho Tuấn Phát - Quận 7, TP.HCM", CustomerId = "CUST001", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TP02", Name = "Bãi vật tư Tuấn Phát - Cảng Hiệp Phước", CustomerId = "CUST001", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-HL01", Name = "Nhà máy Hoàng Long - KCN Sóng Thần 2", CustomerId = "CUST002", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-MA01", Name = "Trạm Gas Minh Anh - Quốc lộ 1A Bình Chánh", CustomerId = "CUST003", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TC01", Name = "Công trình Thành Công - Hải Châu, Đà Nẵng", CustomerId = "CUST004", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var up in unloadPoints)
+            {
+                if (!await db.TblMdUnLoadPoint.AnyAsync(x => x.Code == up.Code))
+                {
+                    await db.TblMdUnLoadPoint.AddAsync(up);
                 }
             }
             await db.SaveChangesAsync();

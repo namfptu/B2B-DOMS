@@ -33,7 +33,8 @@ namespace DMS.BUSINESS.Services.MD
                 var query = _dbContext.TblMdStorage.AsQueryable();
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.Code.ToString().Contains(filter.KeyWord) || x.Name.Contains(filter.KeyWord));
+                    var kw = filter.KeyWord.Trim();
+                    query = query.Where(x => x.Code.Contains(kw) || x.Name.Contains(kw));
                 }
                 if (filter.IsActive.HasValue)
                 {
@@ -90,8 +91,30 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
-               
-                _dbContext.TblMdStorage.Update(_mapper.Map<TblMdStorage>(data));
+                if (data == null || string.IsNullOrWhiteSpace(data.Id))
+                    throw new ArgumentException("Không tìm thấy Id kho cần cập nhật");
+
+                var code = data.Code?.Trim() ?? string.Empty;
+                var name = data.Name?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(code))
+                    throw new ArgumentException("Mã kho không được để trống");
+
+                if (string.IsNullOrWhiteSpace(name))
+                    throw new ArgumentException("Tên kho không được để trống");
+
+                var entity = await _dbContext.TblMdStorage.FirstOrDefaultAsync(x => x.ID == data.Id);
+                if (entity == null)
+                    throw new InvalidOperationException("Không tìm thấy kho cần cập nhật");
+
+                bool exists = await _dbContext.TblMdStorage
+                    .AnyAsync(x => x.Code == code && x.ID != data.Id);
+                if (exists)
+                    throw new InvalidOperationException($"Mã kho '{code}' đã tồn tại");
+
+                entity.Code = code;
+                entity.Name = name;
+                entity.IsActive = data.IsActive;
 
                 await _dbContext.SaveChangesAsync();
             }
@@ -205,19 +228,22 @@ namespace DMS.BUSINESS.Services.MD
                 if (Dto == null)
                     throw new Exception("Dữ liệu không hợp lệ");
                 Dto.Id = Guid.NewGuid().ToString();
+                Dto.Code = Dto.Code?.Trim() ?? string.Empty;
+                Dto.Name = Dto.Name?.Trim() ?? string.Empty;
+                Dto.IsActive ??= true;
 
                 // ✅ Validate
                 if (string.IsNullOrWhiteSpace(Dto.Code))
-                    throw new Exception("Mã loại không được để trống");
+                    throw new Exception("Mã kho không được để trống");
 
                 if (string.IsNullOrWhiteSpace(Dto.Name))
-                    throw new Exception("Tên loại không được để trống");
+                    throw new Exception("Tên kho không được để trống");
 
                 bool exists = await _dbContext.TblMdStorage
                     .AnyAsync(x => x.Code == Dto.Code);
 
                 if (exists)
-                    throw new Exception("Mã code đã tồn tại");
+                    throw new Exception($"Mã kho '{Dto.Code}' đã tồn tại");
 
                 // ✅ Gọi base để lưu
                 return await base.Add(Dto);

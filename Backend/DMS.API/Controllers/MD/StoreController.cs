@@ -1,8 +1,11 @@
 ﻿using Common;
+using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
 using DMS.BUSINESS.Dtos.MD;
 using DMS.BUSINESS.Services.MD;
+using DMS.COMMON.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,16 +13,17 @@ namespace DMS.API.Controllers.MD
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class StoreController(IStoreService service) : ControllerBase
     {
         public readonly IStoreService _service = service;
 
         [HttpGet("Search")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.Search(filter);
-            var data = result.Data as List<StoreDto>;
 
             if (_service.Status)
             {
@@ -34,6 +38,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetAll")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
         {
             var transferObject = new TransferObject();
@@ -51,6 +56,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Create([FromBody] StoreDto data)
         {
             var transferObject = new TransferObject();
@@ -71,6 +77,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPut("Update")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Update([FromBody] StoreDto data)
         {
             var transferObject = new TransferObject();
@@ -90,6 +97,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();
@@ -109,6 +117,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("ImportExcel")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
             try

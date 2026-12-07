@@ -10,7 +10,7 @@ namespace DMS.BUSINESS.Dtos.MD
     public class StorageDto : BaseMdDto, IMapFrom, IDto
     {
         [Key]
-        public string Id { get; set; }
+        public string? Id { get; set; }
         [Required]
         public string Name { get; set; }
         [Required]
