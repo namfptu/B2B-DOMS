@@ -5,6 +5,7 @@ import ComingSoonPage from '@/pages/common/ComingSoonPage';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
 import CustomerListPage from '@/pages/master-data/CustomerListPage';
 import ProductListPage from '@/pages/master-data/ProductListPage';
+import StorageListPage from '@/pages/master-data/StorageListPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import { PERMISSIONS } from '@/constants/permissions';
 
@@ -97,10 +98,7 @@ export function AppRoutes() {
           path="/master-data/storages"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
-              <ComingSoonPage
-                title="Kho bãi & Điểm giao nhận"
-                moduleCode="MDM-03"
-              />
+              <StorageListPage />
             </ProtectedRoute>
           }
         />
