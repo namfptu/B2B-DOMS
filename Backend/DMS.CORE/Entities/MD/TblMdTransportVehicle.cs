@@ -37,13 +37,30 @@ namespace DMS.CORE.Entities.MD.Attributes
 
         [Column("CAPACITY")]
         [ExcelColumn("dung tích")]
-        public string Capacity { get; set; }
+        public string? Capacity { get; set; }
+
         [Column("DRIVER")]
         [ExcelColumn("tên tài xế")]
-        public string Driver { get; set; }
+        public string? Driver { get; set; }
+
+        [Column("MAX_PAYLOAD", TypeName = "decimal(18,2)")]
+        [ExcelColumn("tải trọng tối đa")]
+        public decimal MaxPayload { get; set; }
+
+        [Column("DRIVER_NAME")]
+        [MaxLength(150)]
+        public string? DriverName { get; set; }
+
+        [Column("DRIVER_PHONE")]
+        [MaxLength(30)]
+        public string? DriverPhone { get; set; }
+
+        [Column("DRIVER_ID_CARD")]
+        [MaxLength(50)]
+        public string? DriverIdCard { get; set; }
 
         [ForeignKey(nameof(Type))]
-        public TblMdTransportType TransportType { get; set; }
+        public TblMdTransportType? TransportType { get; set; }
     }
     
 }

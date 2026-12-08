@@ -169,10 +169,10 @@ namespace DMS.API.AppCode.Seed
             // 3. Seed Accounts theo từng Role (mật khẩu mặc định: 123456)
             var accounts = new[]
             {
-                new { UserName = "admin", FullName = "Quản trị viên Hệ thống", AccountType = "ADMIN", Email = "admin@smo-doms.vn", Phone = "0901000001", RoleCode = "ADMIN" },
-                new { UserName = "quanly", FullName = "Nguyễn Văn Quản Lý", AccountType = "STAFF", Email = "quanly@smo-doms.vn", Phone = "0901000002", RoleCode = "MANAGER" },
-                new { UserName = "dieuphoi", FullName = "Trần Thị Điều Phối", AccountType = "STAFF", Email = "dieuphoi@smo-doms.vn", Phone = "0901000003", RoleCode = "DISPATCHER" },
-                new { UserName = "thukho", FullName = "Lê Văn Thủ Kho", AccountType = "STAFF", Email = "thukho@smo-doms.vn", Phone = "0901000004", RoleCode = "WAREHOUSE" },
+                new { UserName = "admin", FullName = "Quản trị viên Hệ thống", AccountType = "ADMIN", Email = "admin@B2B-DOMS.vn", Phone = "0901000001", RoleCode = "ADMIN" },
+                new { UserName = "quanly", FullName = "Nguyễn Văn Quản Lý", AccountType = "STAFF", Email = "quanly@B2B-DOMS.vn", Phone = "0901000002", RoleCode = "MANAGER" },
+                new { UserName = "dieuphoi", FullName = "Trần Thị Điều Phối", AccountType = "STAFF", Email = "dieuphoi@B2B-DOMS.vn", Phone = "0901000003", RoleCode = "DISPATCHER" },
+                new { UserName = "thukho", FullName = "Lê Văn Thủ Kho", AccountType = "STAFF", Email = "thukho@B2B-DOMS.vn", Phone = "0901000004", RoleCode = "WAREHOUSE" },
                 new { UserName = "khachhang", FullName = "Đại lý VLXD Tuấn Phát", AccountType = "CUSTOMER", Email = "daily@tuanphat.vn", Phone = "0901000005", RoleCode = "CUSTOMER" },
             };
 
@@ -223,6 +223,8 @@ namespace DMS.API.AppCode.Seed
                 new() { Code = "0101", Lang = "vi", Value = "Thêm mới dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "0103", Lang = "vi", Value = "Cập nhật dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "0104", Lang = "vi", Value = "Cập nhật dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0105", Lang = "vi", Value = "Xóa dữ liệu thành công.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Code = "0106", Lang = "vi", Value = "Xóa dữ liệu thất bại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1000", Lang = "vi", Value = "Đăng nhập thất bại, vui lòng thử lại.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1001", Lang = "vi", Value = "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
                 new() { Code = "1002", Lang = "vi", Value = "Tên đăng nhập hoặc mật khẩu không đúng.", IsActive = true, IsDeleted = false, CreateBy = "SYSTEM", CreateDate = now },
@@ -404,6 +406,236 @@ namespace DMS.API.AppCode.Seed
                 if (!await db.TblMdProductList.AnyAsync(x => x.Code == prod.Code))
                 {
                     await db.TblMdProductList.AddAsync(prod);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 7. Seed Kho xuất hàng, Cửa hàng & Điểm dỡ hàng (MDM-03, LOG-02)
+            var storages = new List<TblMdStorage>
+            {
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-HCM", Name = "Kho tổng Nhà Bè - TP.HCM", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-BD", Name = "Kho trung chuyển Sóng Thần - Bình Dương", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-DN", Name = "Kho miền Trung - Liên Chiểu, Đà Nẵng", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "KHO-CT", Name = "Kho Cần Thơ (Đang bảo trì)", IsActive = false, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var st in storages)
+            {
+                if (!await db.TblMdStorage.AnyAsync(x => x.Code == st.Code))
+                {
+                    await db.TblMdStorage.AddAsync(st);
+                }
+            }
+
+            var stores = new List<TblMdStore>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-HCM01",
+                    Text = "Cửa hàng Gas & VLXD Quận 7",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "UDP-TP01",
+                    Email = "cuahangq7@B2B-DOMS.vn",
+                    Phone = "02838123456",
+                    Description = "Điểm phân phối bán lẻ khu vực Nam Sài Gòn",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-BD01",
+                    Text = "Trạm chiết nạp & Cửa hàng Dĩ An",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "UDP-HL01",
+                    Email = "dian.store@B2B-DOMS.vn",
+                    Phone = "02743899001",
+                    Description = "Điểm giao nhận KCN Sóng Thần 2",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-DN01",
+                    Text = "Cửa hàng phân phối Hải Châu",
+                    OrgCode = "ORG-MT",
+                    DischardPoint = "UDP-TC01",
+                    Email = "danang.store@B2B-DOMS.vn",
+                    Phone = "02363555666",
+                    Description = "Điểm bán khu vực trung tâm Đà Nẵng",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "STR-OLD01",
+                    Text = "Điểm bán tạm ngưng Thủ Đức",
+                    OrgCode = "ORG-MN",
+                    DischardPoint = "",
+                    Email = "thuduc.old@B2B-DOMS.vn",
+                    Phone = "02837111222",
+                    Description = "Tạm ngưng hoạt động để nâng cấp kho bãi",
+                    IsActive = false,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+            };
+
+            foreach (var store in stores)
+            {
+                if (!await db.TblMdStore.AnyAsync(x => x.Code == store.Code))
+                {
+                    await db.TblMdStore.AddAsync(store);
+                }
+            }
+
+            var unloadPoints = new List<TblMdUnLoadPoint>
+            {
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TP01", Name = "Kho Tuấn Phát - Quận 7, TP.HCM", CustomerId = "CUST001", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TP02", Name = "Bãi vật tư Tuấn Phát - Cảng Hiệp Phước", CustomerId = "CUST001", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-HL01", Name = "Nhà máy Hoàng Long - KCN Sóng Thần 2", CustomerId = "CUST002", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-MA01", Name = "Trạm Gas Minh Anh - Quốc lộ 1A Bình Chánh", CustomerId = "CUST003", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { ID = Guid.NewGuid().ToString(), Code = "UDP-TC01", Name = "Công trình Thành Công - Hải Châu, Đà Nẵng", CustomerId = "CUST004", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var up in unloadPoints)
+            {
+                if (!await db.TblMdUnLoadPoint.AnyAsync(x => x.Code == up.Code))
+                {
+                    await db.TblMdUnLoadPoint.AddAsync(up);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 8. Seed Loại phương tiện, Đơn vị vận tải & Đội xe (LOG-01)
+            var transportTypes = new List<TblMdTransportType>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_BON_LPG", Name = "Xe bồn chuyên dụng LPG", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_TAI_BINH", Name = "Xe tải chở bình Gas", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_DAU_KEO", Name = "Xe đầu kéo Container / Mooc bồn", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_TAI_NHE", Name = "Xe tải nhẹ giao hàng nội đô", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var tt in transportTypes)
+            {
+                if (!await db.TblMdTransportType.AnyAsync(x => x.Code == tt.Code))
+                {
+                    await db.TblMdTransportType.AddAsync(tt);
+                }
+            }
+
+            var transportUnits = new List<TblMdTransportUnit>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_NOIBO", Name = "Đội xe vận tải nội bộ B2B-DOMS", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_VIETGAS", Name = "Công ty Vận tải Chuyên dùng Việt Gas", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_SAIGON_LOG", Name = "CP Logistics Miền Nam", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_MIENTRUNG", Name = "Vận tải Trường Sơn - Chi nhánh Đà Nẵng", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var tu in transportUnits)
+            {
+                if (!await db.TblMdTransportUnit.AnyAsync(x => x.Code == tu.Code))
+                {
+                    await db.TblMdTransportUnit.AddAsync(tu);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            var vehicles = new List<TblMdTransportVehicle>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51D-123.45",
+                    Name = "Xe bồn Hino 18 Tấn (Bồn LPG)",
+                    Type = "TT_BON_LPG",
+                    Capacity = "18 Tấn",
+                    MaxPayload = 18.00m,
+                    Driver = "Nguyễn Văn Hùng",
+                    DriverName = "Nguyễn Văn Hùng",
+                    DriverPhone = "0909112233",
+                    DriverIdCard = "079085001234",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51C-678.90",
+                    Name = "Xe tải Isuzu 8 Tấn (Chở bình 12kg/45kg)",
+                    Type = "TT_TAI_BINH",
+                    Capacity = "8 Tấn",
+                    MaxPayload = 8.00m,
+                    Driver = "Trần Minh Tuấn",
+                    DriverName = "Trần Minh Tuấn",
+                    DriverPhone = "0918223344",
+                    DriverIdCard = "079090005678",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "61H-004.56",
+                    Name = "Đầu kéo Hyundai HD1000 (Mooc bồn 30 Tấn)",
+                    Type = "TT_DAU_KEO",
+                    Capacity = "30 Tấn",
+                    MaxPayload = 30.00m,
+                    Driver = "Lê Hoàng Nam",
+                    DriverName = "Lê Hoàng Nam",
+                    DriverPhone = "0937334455",
+                    DriverIdCard = "074088009012",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "43C-234.56",
+                    Name = "Xe tải Hyundai 3.5 Tấn (Nội đô Đà Nẵng)",
+                    Type = "TT_TAI_NHE",
+                    Capacity = "3.5 Tấn",
+                    MaxPayload = 3.50m,
+                    Driver = "Phạm Quốc Bảo",
+                    DriverName = "Phạm Quốc Bảo",
+                    DriverPhone = "0905445566",
+                    DriverIdCard = "048092003456",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51C-999.01",
+                    Name = "Xe tải Kia 2.5 Tấn (Đang đăng kiểm)",
+                    Type = "TT_TAI_NHE",
+                    Capacity = "2.5 Tấn",
+                    MaxPayload = 2.50m,
+                    Driver = "Võ Thanh Tùng",
+                    DriverName = "Võ Thanh Tùng",
+                    DriverPhone = "0988556677",
+                    DriverIdCard = "079094007890",
+                    IsActive = false,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+            };
+
+            foreach (var v in vehicles)
+            {
+                if (!await db.TblMdTransportVehicle.AnyAsync(x => x.Code == v.Code))
+                {
+                    await db.TblMdTransportVehicle.AddAsync(v);
                 }
             }
             await db.SaveChangesAsync();

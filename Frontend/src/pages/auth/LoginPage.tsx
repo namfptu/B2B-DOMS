@@ -108,7 +108,7 @@ export function LoginPage() {
           </div>
           <div>
             <Title level={4} style={{ color: '#FFFFFF', margin: 0 }}>
-              SMO-DOMS ENTERPRISE
+              B2B-DOMS ENTERPRISE
             </Title>
             <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 12 }}>
               Distribution &amp; Order Management System
@@ -168,7 +168,7 @@ export function LoginPage() {
               Đăng nhập hệ thống
             </Title>
             <Text type="secondary">
-              Sử dụng tài khoản SMO-DOMS được cấp để tiếp tục
+              Sử dụng tài khoản B2B-DOMS được cấp để tiếp tục
             </Text>
           </div>
 

@@ -38,8 +38,8 @@ builder.Services.AddSwaggerGen(options =>
     options.SwaggerDoc("V1", new OpenApiInfo
     {
         Version = "V1",
-        Title = "SMO-HHK WebAPI",
-        Description = "SMO Enterprise System API"
+        Title = "B2B-DOMS WebAPI",
+        Description = "B2B-DOMS API"
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -160,7 +160,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/V1/swagger.json", "SMO-HHK WebAPI V1");
+        options.SwaggerEndpoint("/swagger/V1/swagger.json", "B2B-DOMS WebAPI V1");
     });
 }
 

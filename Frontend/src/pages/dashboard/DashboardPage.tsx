@@ -14,7 +14,7 @@ export function DashboardPage() {
           <SafetyCertificateOutlined style={{ fontSize: 22, color: '#1677FF' }} />
           <div>
             <Title level={4} style={{ margin: 0 }}>
-              SMO-DOMS Dashboard
+              B2B-DOMS Dashboard
             </Title>
             <Text type="secondary">
               Phiên làm việc đã được xác thực &amp; phân quyền RBAC (IAM-02)

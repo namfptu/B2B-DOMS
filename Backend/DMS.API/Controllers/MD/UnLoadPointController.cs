@@ -22,8 +22,7 @@ namespace DMS.API.Controllers.MD
 
         [HttpGet("Search")]
         [CustomAuthorize(Right = Rights.MDM.View)]
-
-        public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
+        public async Task<IActionResult> Search([FromQuery] UnLoadPointFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.Search(filter);
@@ -42,8 +41,7 @@ namespace DMS.API.Controllers.MD
         }
         [HttpGet("GetAll")]
         [CustomAuthorize(Right = Rights.MDM.View)]
-
-        public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
+        public async Task<IActionResult> GetAll([FromQuery] UnLoadPointMdFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.GetAll(filter);
@@ -60,7 +58,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = Rights.MDM.Create)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Insert([FromBody] UnLoadPointCreateUpdateDto data)
         {
@@ -81,7 +79,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("ImportExcel")]
-        [CustomAuthorize(Right = Rights.MDM.Delete)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
@@ -124,7 +122,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPut("Update")]
-        [CustomAuthorize(Right = Rights.MDM.Update)]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Update([FromBody] UnLoadPointCreateUpdateDto data)
         {
@@ -145,6 +143,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();

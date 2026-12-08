@@ -51,12 +51,20 @@ namespace DMS.BUSINESS.Services.MD
                 var query = _dbContext.TblMdStore.AsQueryable();
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.Id.ToString().Contains(filter.KeyWord) || x.OrgCode.Contains(filter.KeyWord));
+                    var kw = filter.KeyWord.Trim();
+                    query = query.Where(x =>
+                        x.Code.Contains(kw) ||
+                        x.Text.Contains(kw) ||
+                        x.OrgCode.Contains(kw) ||
+                        x.DischardPoint.Contains(kw) ||
+                        x.Phone.Contains(kw) ||
+                        x.Email.Contains(kw));
                 }
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
+                query = query.OrderByDescending(x => x.CreateDate);
                 return await Paging(query, filter);
 
             }
@@ -158,31 +166,33 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
-                var Dto = data as StoreDto;
-                var errors = new List<string>();
-
-                if (Dto == null)
+                if (data is not StoreDto Dto)
                     throw new Exception("Dữ liệu không hợp lệ");
-                Dto.Id = Guid.NewGuid().ToString();
 
-              
+                Dto.Id = Guid.NewGuid().ToString();
+                Dto.Code = Dto.Code?.Trim() ?? string.Empty;
+                Dto.Text = Dto.Text?.Trim() ?? string.Empty;
+                Dto.OrgCode = Dto.OrgCode?.Trim() ?? string.Empty;
+                Dto.DischardPoint = Dto.DischardPoint?.Trim() ?? string.Empty;
+                Dto.Email = Dto.Email?.Trim() ?? string.Empty;
+                Dto.Phone = Dto.Phone?.Trim() ?? string.Empty;
+                Dto.Description = Dto.Description?.Trim() ?? string.Empty;
+                Dto.IsActive ??= true;
+
+                if (string.IsNullOrWhiteSpace(Dto.Code))
+                    throw new ValidationException("Mã cửa hàng không được để trống");
+
+                if (string.IsNullOrWhiteSpace(Dto.Text))
+                    throw new ValidationException("Tên cửa hàng không được để trống");
 
                 bool exists = await _dbContext.TblMdStore
-       .AnyAsync(x => x.Code == Dto.Code
-                      && x.OrgCode == Dto.OrgCode
-                      && x.Id != Dto.Id);
+                    .AnyAsync(x => x.Code == Dto.Code && x.Id != Dto.Id);
 
                 if (exists)
                 {
-                    throw new ValidationException($"CustomerCode '{Dto.Code}' đã tồn tại với OrgCode '{Dto.OrgCode}'");
+                    throw new ValidationException($"Mã cửa hàng '{Dto.Code}' đã tồn tại");
                 }
-                if (errors.Any())
-                    throw new ArgumentException($"Dữ liệu không hợp lệ: {string.Join(", ", errors)}");
 
-
-
-
-                // ✅ Gọi base để lưu
                 return await base.Add(Dto);
             }
             catch (Exception ex)
@@ -197,41 +207,41 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
-                var errors = new List<string>();
-
                 if (data is not StoreDto Dto)
                     throw new ArgumentException("Dữ liệu không hợp lệ");
 
-                // ✅ Validate Id
                 if (string.IsNullOrWhiteSpace(Dto.Id))
                     throw new ArgumentException("Không tìm được Id");
 
-                // ✅ Tìm entity theo Id
                 var entity = await _dbContext.TblMdStore
                     .FirstOrDefaultAsync(x => x.Id == Dto.Id);
 
                 if (entity == null)
                     throw new InvalidOperationException("Bản ghi không tồn tại");
 
-              
+                Dto.Code = Dto.Code?.Trim() ?? string.Empty;
+                Dto.Text = Dto.Text?.Trim() ?? string.Empty;
+                Dto.OrgCode = Dto.OrgCode?.Trim() ?? string.Empty;
+                Dto.DischardPoint = Dto.DischardPoint?.Trim() ?? string.Empty;
+                Dto.Email = Dto.Email?.Trim() ?? string.Empty;
+                Dto.Phone = Dto.Phone?.Trim() ?? string.Empty;
+                Dto.Description = Dto.Description?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(Dto.Code))
+                    throw new ValidationException("Mã cửa hàng không được để trống");
+
+                if (string.IsNullOrWhiteSpace(Dto.Text))
+                    throw new ValidationException("Tên cửa hàng không được để trống");
 
                 bool exists = await _dbContext.TblMdStore
-     .AnyAsync(x => x.Code == Dto.Code
-                    && x.OrgCode == Dto.OrgCode
-                    && x.Id != Dto.Id);
+                    .AnyAsync(x => x.Code == Dto.Code && x.Id != Dto.Id);
 
                 if (exists)
                 {
-                    throw new ValidationException($"CustomerCode '{Dto.Code}' đã tồn tại với OrgCode '{Dto.OrgCode}'");
+                    throw new ValidationException($"Mã cửa hàng '{Dto.Code}' đã tồn tại");
                 }
 
-                if (exists)
-                    throw new InvalidOperationException("Mã code đã tồn tại");
-                if (errors.Any())
-                    throw new ArgumentException($"Dữ liệu không hợp lệ: {string.Join(", ", errors)}");
-
-
-
+                _mapper.Map(Dto, entity);
                 _dbContext.TblMdStore.Update(entity);
                 await _dbContext.SaveChangesAsync();
 
