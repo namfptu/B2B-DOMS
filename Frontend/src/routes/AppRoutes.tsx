@@ -6,6 +6,7 @@ import DashboardPage from '@/pages/dashboard/DashboardPage';
 import CustomerListPage from '@/pages/master-data/CustomerListPage';
 import ProductListPage from '@/pages/master-data/ProductListPage';
 import StorageListPage from '@/pages/master-data/StorageListPage';
+import VehicleListPage from '@/pages/logistics/VehicleListPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import { PERMISSIONS } from '@/constants/permissions';
 
@@ -71,10 +72,7 @@ export function AppRoutes() {
           path="/vehicles"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
-              <ComingSoonPage
-                title="Quản lý đội xe & vận tải"
-                moduleCode="LOG-01"
-              />
+              <VehicleListPage />
             </ProtectedRoute>
           }
         />
