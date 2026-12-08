@@ -102,6 +102,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();

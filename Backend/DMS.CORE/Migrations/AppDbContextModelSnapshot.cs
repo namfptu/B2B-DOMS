@@ -1108,7 +1108,6 @@ namespace DMS.CORE.Migrations
                         .HasColumnName("ID");
 
                     b.Property<string>("Capacity")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("CAPACITY");
 
@@ -1126,13 +1125,31 @@ namespace DMS.CORE.Migrations
                         .HasColumnName("CREATE_DATE");
 
                     b.Property<string>("Driver")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("DRIVER");
+
+                    b.Property<string>("DriverIdCard")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("DRIVER_ID_CARD");
+
+                    b.Property<string>("DriverName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("DRIVER_NAME");
+
+                    b.Property<string>("DriverPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("DRIVER_PHONE");
 
                     b.Property<bool?>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("IS_ACTIVE");
+
+                    b.Property<decimal>("MaxPayload")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("MAX_PAYLOAD");
 
                     b.Property<string>("Name")
                         .IsRequired()

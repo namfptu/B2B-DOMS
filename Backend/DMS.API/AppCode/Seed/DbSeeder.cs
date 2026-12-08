@@ -512,6 +512,133 @@ namespace DMS.API.AppCode.Seed
                 }
             }
             await db.SaveChangesAsync();
+
+            // 8. Seed Loại phương tiện, Đơn vị vận tải & Đội xe (LOG-01)
+            var transportTypes = new List<TblMdTransportType>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_BON_LPG", Name = "Xe bồn chuyên dụng LPG", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_TAI_BINH", Name = "Xe tải chở bình Gas", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_DAU_KEO", Name = "Xe đầu kéo Container / Mooc bồn", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TT_TAI_NHE", Name = "Xe tải nhẹ giao hàng nội đô", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var tt in transportTypes)
+            {
+                if (!await db.TblMdTransportType.AnyAsync(x => x.Code == tt.Code))
+                {
+                    await db.TblMdTransportType.AddAsync(tt);
+                }
+            }
+
+            var transportUnits = new List<TblMdTransportUnit>
+            {
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_NOIBO", Name = "Đội xe vận tải nội bộ B2B-DOMS", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_VIETGAS", Name = "Công ty Vận tải Chuyên dùng Việt Gas", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_SAIGON_LOG", Name = "CP Logistics Miền Nam", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { Id = Guid.NewGuid().ToString(), Code = "TU_MIENTRUNG", Name = "Vận tải Trường Sơn - Chi nhánh Đà Nẵng", IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var tu in transportUnits)
+            {
+                if (!await db.TblMdTransportUnit.AnyAsync(x => x.Code == tu.Code))
+                {
+                    await db.TblMdTransportUnit.AddAsync(tu);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            var vehicles = new List<TblMdTransportVehicle>
+            {
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51D-123.45",
+                    Name = "Xe bồn Hino 18 Tấn (Bồn LPG)",
+                    Type = "TT_BON_LPG",
+                    Capacity = "18 Tấn",
+                    MaxPayload = 18.00m,
+                    Driver = "Nguyễn Văn Hùng",
+                    DriverName = "Nguyễn Văn Hùng",
+                    DriverPhone = "0909112233",
+                    DriverIdCard = "079085001234",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51C-678.90",
+                    Name = "Xe tải Isuzu 8 Tấn (Chở bình 12kg/45kg)",
+                    Type = "TT_TAI_BINH",
+                    Capacity = "8 Tấn",
+                    MaxPayload = 8.00m,
+                    Driver = "Trần Minh Tuấn",
+                    DriverName = "Trần Minh Tuấn",
+                    DriverPhone = "0918223344",
+                    DriverIdCard = "079090005678",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "61H-004.56",
+                    Name = "Đầu kéo Hyundai HD1000 (Mooc bồn 30 Tấn)",
+                    Type = "TT_DAU_KEO",
+                    Capacity = "30 Tấn",
+                    MaxPayload = 30.00m,
+                    Driver = "Lê Hoàng Nam",
+                    DriverName = "Lê Hoàng Nam",
+                    DriverPhone = "0937334455",
+                    DriverIdCard = "074088009012",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "43C-234.56",
+                    Name = "Xe tải Hyundai 3.5 Tấn (Nội đô Đà Nẵng)",
+                    Type = "TT_TAI_NHE",
+                    Capacity = "3.5 Tấn",
+                    MaxPayload = 3.50m,
+                    Driver = "Phạm Quốc Bảo",
+                    DriverName = "Phạm Quốc Bảo",
+                    DriverPhone = "0905445566",
+                    DriverIdCard = "048092003456",
+                    IsActive = true,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+                new()
+                {
+                    Id = Guid.NewGuid().ToString(),
+                    Code = "51C-999.01",
+                    Name = "Xe tải Kia 2.5 Tấn (Đang đăng kiểm)",
+                    Type = "TT_TAI_NHE",
+                    Capacity = "2.5 Tấn",
+                    MaxPayload = 2.50m,
+                    Driver = "Võ Thanh Tùng",
+                    DriverName = "Võ Thanh Tùng",
+                    DriverPhone = "0988556677",
+                    DriverIdCard = "079094007890",
+                    IsActive = false,
+                    CreateBy = "SYSTEM",
+                    CreateDate = now,
+                },
+            };
+
+            foreach (var v in vehicles)
+            {
+                if (!await db.TblMdTransportVehicle.AnyAsync(x => x.Code == v.Code))
+                {
+                    await db.TblMdTransportVehicle.AddAsync(v);
+                }
+            }
+            await db.SaveChangesAsync();
         }
     }
 }
