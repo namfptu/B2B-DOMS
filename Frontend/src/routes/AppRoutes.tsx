@@ -7,6 +7,10 @@ import CustomerListPage from '@/pages/master-data/CustomerListPage';
 import ProductListPage from '@/pages/master-data/ProductListPage';
 import StorageListPage from '@/pages/master-data/StorageListPage';
 import VehicleListPage from '@/pages/logistics/VehicleListPage';
+import OrderCreatePage from '@/pages/orders/OrderCreatePage';
+import OrderDetailPage from '@/pages/orders/OrderDetailPage';
+import OrderEditPage from '@/pages/orders/OrderEditPage';
+import OrderListPage from '@/pages/orders/OrderListPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import { PERMISSIONS } from '@/constants/permissions';
 
@@ -28,10 +32,7 @@ export function AppRoutes() {
           path="/orders"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.PO.VIEW}>
-              <ComingSoonPage
-                title="Danh sách đơn hàng"
-                moduleCode="ORD-01 / ORD-02"
-              />
+              <OrderListPage />
             </ProtectedRoute>
           }
         />
@@ -39,10 +40,23 @@ export function AppRoutes() {
           path="/orders/create"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.PO.CREATE}>
-              <ComingSoonPage
-                title="Tạo đơn hàng mới"
-                moduleCode="ORD-01"
-              />
+              <OrderCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/edit/:code"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.UPDATE}>
+              <OrderEditPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:code"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.VIEW}>
+              <OrderDetailPage />
             </ProtectedRoute>
           }
         />
