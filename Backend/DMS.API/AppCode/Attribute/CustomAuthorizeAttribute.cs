@@ -37,7 +37,19 @@ namespace DMS.API.AppCode.Attribute
                         return;
                     }
 
-                    bool isRight = await rightService.CheckRight(Right, username ?? string.Empty);
+                    var requiredRights = (Right ?? string.Empty)
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                    bool isRight = false;
+                    foreach (var requiredRight in requiredRights)
+                    {
+                        if (await rightService.CheckRight(requiredRight, username ?? string.Empty))
+                        {
+                            isRight = true;
+                            break;
+                        }
+                    }
+
                     if (!isRight)
                     {
                         var result = new TransferObject

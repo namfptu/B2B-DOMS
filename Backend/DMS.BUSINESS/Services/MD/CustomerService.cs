@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 using static System.Runtime.InteropServices.JavaScript.JSType;
@@ -24,13 +25,34 @@ namespace DMS.BUSINESS.Services.MD
         Task<IList<CustomerDto>> GetByCustomerCode(string customerCode);
 
     }
-    public class CustomerService(AppDbContext dbContext, IMapper mapper) : GenericService<TblMdCustomer, CustomerDto>(dbContext, mapper), ICustomerService
+    public class CustomerService(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor) : GenericService<TblMdCustomer, CustomerDto>(dbContext, mapper), ICustomerService
     {
         public async Task<IList<CustomerDto>> GetAll(BaseMdFilter filter)
         {
             try
             {
                 var query = _dbContext.TblMdCustomer.AsQueryable();
+
+                var userName = httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Name)?.Value;
+                if (!string.IsNullOrWhiteSpace(userName))
+                {
+                    var account = await _dbContext.TblAdAccount
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(x => x.UserName == userName);
+
+                    if (account != null && string.Equals(account.AccountType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var scopedCustomers = await _dbContext.TblAdAccountCustomer
+                            .AsNoTracking()
+                            .Where(x => x.UserName == userName && x.IsActive != false)
+                            .Select(x => x.CustomerCode)
+                            .Distinct()
+                            .ToListAsync();
+
+                        query = query.Where(x => x.CustomerCode != null && scopedCustomers.Contains(x.CustomerCode));
+                    }
+                }
+
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);

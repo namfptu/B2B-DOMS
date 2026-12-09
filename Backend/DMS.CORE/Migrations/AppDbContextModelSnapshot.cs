@@ -1699,6 +1699,26 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("CODE");
 
+                    b.Property<string>("ApproveBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("APPROVE_BY");
+
+                    b.Property<DateTime?>("ApproveDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("APPROVE_DATE");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_BY");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CANCEL_DATE");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_REASON");
+
                     b.Property<string>("CreateBy")
                         .HasColumnType("VARCHAR(50)")
                         .HasColumnName("CREATE_BY");
@@ -1715,9 +1735,17 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("CUSTOMER_NAME");
 
+                    b.Property<string>("DeliveryBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("DELIVERY_BY");
+
                     b.Property<DateTime?>("DeliveryDate")
                         .HasColumnType("datetime2")
                         .HasColumnName("DELIVERY_DATE");
+
+                    b.Property<string>("DeliveryNote")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("DELIVERY_NOTE");
 
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)")
@@ -1742,6 +1770,18 @@ namespace DMS.CORE.Migrations
                     b.Property<DateTime?>("ReceiptDate")
                         .HasColumnType("datetime2")
                         .HasColumnName("RECEIPT_DATE");
+
+                    b.Property<string>("RejectBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_BY");
+
+                    b.Property<DateTime?>("RejectDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("REJECT_DATE");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_REASON");
 
                     b.Property<string>("Representative")
                         .HasColumnType("nvarchar(max)")
