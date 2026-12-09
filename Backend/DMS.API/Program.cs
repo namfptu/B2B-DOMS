@@ -88,8 +88,10 @@ builder.Services.AddSingleton<IMinioClient>(sp =>
     var configuration = sp.GetRequiredService<IConfiguration>();
     var endpoint = configuration["Minio:Endpoint"] ?? "localhost";
     var port = int.TryParse(configuration["Minio:Port"], out var p) ? p : 9000;
-    var accessKey = configuration["Minio:AccessKey"] ?? string.Empty;
-    var secretKey = configuration["Minio:SecretKey"] ?? string.Empty;
+    var accessKey = configuration["Minio:AccessKey"];
+    var secretKey = configuration["Minio:SecretKey"];
+    if (string.IsNullOrWhiteSpace(accessKey)) accessKey = "minioadmin";
+    if (string.IsNullOrWhiteSpace(secretKey)) secretKey = "minioadmin";
     var useSsl = bool.TryParse(configuration["Minio:UseSSL"], out var ssl) && ssl;
 
     return new MinioClient()
