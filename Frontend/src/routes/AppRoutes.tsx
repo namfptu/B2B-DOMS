@@ -11,6 +11,7 @@ import OrderCreatePage from '@/pages/orders/OrderCreatePage';
 import OrderDetailPage from '@/pages/orders/OrderDetailPage';
 import OrderEditPage from '@/pages/orders/OrderEditPage';
 import OrderListPage from '@/pages/orders/OrderListPage';
+import AccountsPage from '@/pages/system/AccountsPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import { PERMISSIONS } from '@/constants/permissions';
 
@@ -118,10 +119,7 @@ export function AppRoutes() {
           path="/system/accounts"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.IAM.ACCOUNT_VIEW}>
-              <ComingSoonPage
-                title="Tài khoản & Phân quyền"
-                moduleCode="IAM-02"
-              />
+              <AccountsPage />
             </ProtectedRoute>
           }
         />
