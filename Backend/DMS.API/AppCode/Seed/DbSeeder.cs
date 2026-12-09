@@ -6,6 +6,7 @@ using DMS.CORE;
 using DMS.CORE.Entities.AD;
 using DMS.CORE.Entities.MD;
 using DMS.CORE.Entities.MD.Attributes;
+using DMS.CORE.Entities.PO;
 using Microsoft.EntityFrameworkCore;
 
 namespace DMS.API.AppCode.Seed
@@ -136,7 +137,6 @@ namespace DMS.API.AppCode.Seed
                         RoleCode = rc.RoleCode,
                         Notes = rc.Notes,
                         IsActive = true,
-                        IsDeleted = false,
                         CreateBy = "SYSTEM",
                         CreateDate = now,
                     };
@@ -174,6 +174,8 @@ namespace DMS.API.AppCode.Seed
                 new { UserName = "dieuphoi", FullName = "Trần Thị Điều Phối", AccountType = "STAFF", Email = "dieuphoi@B2B-DOMS.vn", Phone = "0901000003", RoleCode = "DISPATCHER" },
                 new { UserName = "thukho", FullName = "Lê Văn Thủ Kho", AccountType = "STAFF", Email = "thukho@B2B-DOMS.vn", Phone = "0901000004", RoleCode = "WAREHOUSE" },
                 new { UserName = "khachhang", FullName = "Đại lý VLXD Tuấn Phát", AccountType = "CUSTOMER", Email = "daily@tuanphat.vn", Phone = "0901000005", RoleCode = "CUSTOMER" },
+                new { UserName = "khachhang2", FullName = "Công ty CP Thương mại Hoàng Long", AccountType = "CUSTOMER", Email = "hoanglong@B2B-DOMS.vn", Phone = "0901000006", RoleCode = "CUSTOMER" },
+                new { UserName = "khachhang3", FullName = "Đại lý Xăng dầu & Gas Minh Anh", AccountType = "CUSTOMER", Email = "minhanh@B2B-DOMS.vn", Phone = "0901000007", RoleCode = "CUSTOMER" },
             };
 
             foreach (var acc in accounts)
@@ -190,7 +192,6 @@ namespace DMS.API.AppCode.Seed
                         Email = acc.Email,
                         PhoneNumber = acc.Phone,
                         IsActive = true,
-                        IsDeleted = false,
                         CreateBy = "SYSTEM",
                         CreateDate = now,
                     });
@@ -352,6 +353,33 @@ namespace DMS.API.AppCode.Seed
                 if (!await db.TblMdCustomer.AnyAsync(c => c.CustomerCode == cust.CustomerCode))
                 {
                     await db.TblMdCustomer.AddAsync(cust);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 5b. Gắn tài khoản CUSTOMER với CustomerCode tương ứng (Row-level Security Scope)
+            var accountCustomerLinks = new[]
+            {
+                new { UserName = "khachhang", CustomerCode = "CUST001" },
+                new { UserName = "khachhang2", CustomerCode = "CUST002" },
+                new { UserName = "khachhang3", CustomerCode = "CUST003" },
+            };
+
+            foreach (var link in accountCustomerLinks)
+            {
+                var exists = await db.TblAdAccountCustomer
+                    .AnyAsync(ac => ac.UserName == link.UserName && ac.CustomerCode == link.CustomerCode);
+                if (!exists)
+                {
+                    await db.TblAdAccountCustomer.AddAsync(new TblAdAccountCustomer
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        UserName = link.UserName,
+                        CustomerCode = link.CustomerCode,
+                        IsActive = true,
+                        CreateBy = "SYSTEM",
+                        CreateDate = now,
+                    });
                 }
             }
             await db.SaveChangesAsync();
@@ -636,6 +664,213 @@ namespace DMS.API.AppCode.Seed
                 if (!await db.TblMdTransportVehicle.AnyAsync(x => x.Code == v.Code))
                 {
                     await db.TblMdTransportVehicle.AddAsync(v);
+                }
+            }
+            await db.SaveChangesAsync();
+
+            // 9. Seed Đơn hàng mẫu (ORD-01)
+            var sampleOrders = new[]
+            {
+                new
+                {
+                    Header = new TblPoHhk
+                    {
+                        Code = "PO202612080001",
+                        CustomerCode = "CUST001",
+                        CustomerName = "Công ty TNHH VLXD Tuấn Phát",
+                        OrderDate = now.AddHours(-3),
+                        DeliveryDate = now.Date.AddDays(1),
+                        TransportType = "TT_BON_LPG",
+                        VehicleCode = "51D-123.45",
+                        VehicleInfo = "Xe bồn Hino 18 Tấn (Bồn LPG)",
+                        VehicleUnit = "Xe bồn chuyên dụng LPG",
+                        StorageCode = "KHO-HCM",
+                        StorageName = "Kho tổng Nhà Bè - TP.HCM",
+                        Representative = "Anh Tuấn",
+                        Phone = "0901000005",
+                        Email = "daily@tuanphat.vn",
+                        Note = "Giao hàng giờ hành chính tại điểm dỡ UDP-TP01",
+                        Status = "1",
+                        IsActive = true,
+                        CreateBy = "khachhang",
+                        CreateDate = now.AddHours(-3),
+                    },
+                    Details = new[]
+                    {
+                        new TblPoHhkDetail
+                        {
+                            HeaderCode = "PO202612080001",
+                            MaterialCode = "LPG-BULK",
+                            NumberItem = 1,
+                            Quantity = 12.50m,
+                            ApproveQuantity = 0m,
+                            RealQuantity = 0m,
+                            UnitCode = "TAN",
+                            IsActive = true,
+                            CreateBy = "khachhang",
+                            CreateDate = now.AddHours(-3),
+                        }
+                    },
+                    HistoryNote = "Đơn hàng được tạo mới",
+                },
+                new
+                {
+                    Header = new TblPoHhk
+                    {
+                        Code = "PO202612080002",
+                        CustomerCode = "CUST002",
+                        CustomerName = "Công ty CP Thương mại Hoàng Long",
+                        OrderDate = now.AddDays(-1),
+                        DeliveryDate = now.Date.AddDays(2),
+                        TransportType = "TT_TAI_BINH",
+                        VehicleCode = "51C-678.90",
+                        VehicleInfo = "Xe tải Isuzu 8 Tấn (Chở bình 12kg/45kg)",
+                        VehicleUnit = "Xe tải chở bình Gas",
+                        StorageCode = "KHO-BD",
+                        StorageName = "Kho trung chuyển Sóng Thần - Bình Dương",
+                        Representative = "Chị Lan",
+                        Phone = "0902345678",
+                        Email = "muahang@hoanglong.vn",
+                        Note = "Kiểm tra niêm phong van trước khi xuất kho",
+                        Status = "3",
+                        IsActive = true,
+                        CreateBy = "dieuphoi",
+                        CreateDate = now.AddDays(-1),
+                    },
+                    Details = new[]
+                    {
+                        new TblPoHhkDetail
+                        {
+                            HeaderCode = "PO202612080002",
+                            MaterialCode = "LPG-12KG",
+                            NumberItem = 1,
+                            Quantity = 5.00m,
+                            ApproveQuantity = 5.00m,
+                            RealQuantity = 0m,
+                            UnitCode = "BINH",
+                            IsActive = true,
+                            CreateBy = "dieuphoi",
+                            CreateDate = now.AddDays(-1),
+                        },
+                        new TblPoHhkDetail
+                        {
+                            HeaderCode = "PO202612080002",
+                            MaterialCode = "LPG-45KG",
+                            NumberItem = 2,
+                            Quantity = 2.00m,
+                            ApproveQuantity = 2.00m,
+                            RealQuantity = 0m,
+                            UnitCode = "BINH",
+                            IsActive = true,
+                            CreateBy = "dieuphoi",
+                            CreateDate = now.AddDays(-1),
+                        }
+                    },
+                    HistoryNote = "Đơn hàng đã được phê duyệt số lượng xuất",
+                },
+                new
+                {
+                    Header = new TblPoHhk
+                    {
+                        Code = "PO202612080003",
+                        CustomerCode = "CUST003",
+                        CustomerName = "Đại lý Xăng dầu & Gas Minh Anh",
+                        OrderDate = now.AddHours(-5),
+                        DeliveryDate = now.Date.AddDays(1),
+                        TransportType = "TT_DAU_KEO",
+                        VehicleCode = "61H-004.56",
+                        VehicleInfo = "Đầu kéo Hyundai HD1000 (Mooc bồn 30 Tấn)",
+                        VehicleUnit = "Xe đầu kéo Container / Mooc bồn",
+                        StorageCode = "KHO-HCM",
+                        StorageName = "Kho tổng Nhà Bè - TP.HCM",
+                        Representative = "Anh Minh",
+                        Phone = "0903456789",
+                        Email = "minhanh.gas@gmail.com",
+                        Note = "Khách hàng vượt hạn mức công nợ, chờ duyệt tài chính",
+                        Status = "2",
+                        IsActive = true,
+                        CreateBy = "dieuphoi",
+                        CreateDate = now.AddHours(-5),
+                    },
+                    Details = new[]
+                    {
+                        new TblPoHhkDetail
+                        {
+                            HeaderCode = "PO202612080003",
+                            MaterialCode = "LPG-BULK",
+                            NumberItem = 1,
+                            Quantity = 22.00m,
+                            ApproveQuantity = 0m,
+                            RealQuantity = 0m,
+                            UnitCode = "TAN",
+                            IsActive = true,
+                            CreateBy = "dieuphoi",
+                            CreateDate = now.AddHours(-5),
+                        }
+                    },
+                    HistoryNote = "Đơn hàng được tạo mới. Cảnh báo công nợ: Khách hàng CUST003 vượt hạn mức công nợ.",
+                },
+                new
+                {
+                    Header = new TblPoHhk
+                    {
+                        Code = "PO202612080004",
+                        CustomerCode = "CUST001",
+                        CustomerName = "Công ty TNHH VLXD Tuấn Phát",
+                        OrderDate = now.AddDays(-2),
+                        DeliveryDate = now.Date,
+                        TransportType = "TT_TAI_NHE",
+                        VehicleCode = "43C-234.56",
+                        VehicleInfo = "Xe tải Hyundai 3.5 Tấn (Nội đô Đà Nẵng)",
+                        VehicleUnit = "Xe tải nhẹ giao hàng nội đô",
+                        StorageCode = "KHO-DN",
+                        StorageName = "Kho miền Trung - Liên Chiểu, Đà Nẵng",
+                        Representative = "Anh Tuấn",
+                        Phone = "0901000005",
+                        Email = "daily@tuanphat.vn",
+                        Note = "Đã hoàn tất cân xuất kho",
+                        Status = "7",
+                        IsActive = true,
+                        CreateBy = "thukho",
+                        CreateDate = now.AddDays(-2),
+                    },
+                    Details = new[]
+                    {
+                        new TblPoHhkDetail
+                        {
+                            HeaderCode = "PO202612080004",
+                            MaterialCode = "ACC-VAN",
+                            NumberItem = 1,
+                            Quantity = 3.00m,
+                            ApproveQuantity = 3.00m,
+                            RealQuantity = 3.00m,
+                            UnitCode = "CAI",
+                            IsActive = true,
+                            CreateBy = "thukho",
+                            CreateDate = now.AddDays(-2),
+                        }
+                    },
+                    HistoryNote = "Đơn hàng đã hoàn thành giao nhận",
+                },
+            };
+
+            foreach (var sample in sampleOrders)
+            {
+                if (!await db.TblPoHhk.AnyAsync(x => x.Code == sample.Header.Code))
+                {
+                    await db.TblPoHhk.AddAsync(sample.Header);
+                    await db.TblPoHhkDetail.AddRangeAsync(sample.Details);
+                    await db.TblPoHhkHistory.AddAsync(new TblPoHhkHistory
+                    {
+                        Pkid = Guid.NewGuid().ToString(),
+                        HeaderCode = sample.Header.Code,
+                        Status = sample.Header.Status ?? "1",
+                        Notes = sample.HistoryNote,
+                        StatusDate = sample.Header.OrderDate ?? now,
+                        IsActive = true,
+                        CreateBy = sample.Header.CreateBy ?? "SYSTEM",
+                        CreateDate = sample.Header.OrderDate ?? now,
+                    });
                 }
             }
             await db.SaveChangesAsync();

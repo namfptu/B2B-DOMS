@@ -60,6 +60,34 @@ namespace DMS.CORE.Entities.PO
         [Column("STATUS")]
         public string? Status { get; set; }
 
+        [Column("CANCEL_REASON")]
+        public string? CancelReason { get; set; }
 
+        [Column("CANCEL_BY")]
+        public string? CancelBy { get; set; }
+
+        [Column("CANCEL_DATE")]
+        public DateTime? CancelDate { get; set; }
+
+        [Column("REJECT_REASON")]
+        public string? RejectReason { get; set; }
+
+        [Column("APPROVE_BY")]
+        public string? ApproveBy { get; set; }
+
+        [Column("APPROVE_DATE")]
+        public DateTime? ApproveDate { get; set; }
+
+        [Column("REJECT_BY")]
+        public string? RejectBy { get; set; }
+
+        [Column("REJECT_DATE")]
+        public DateTime? RejectDate { get; set; }
+
+        [Column("DELIVERY_BY")]
+        public string? DeliveryBy { get; set; }
+
+        [Column("DELIVERY_NOTE")]
+        public string? DeliveryNote { get; set; }
     }
 }

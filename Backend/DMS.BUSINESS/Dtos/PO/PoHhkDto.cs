@@ -21,28 +21,51 @@ namespace DMS.BUSINESS.Dtos.PO
 
         public DateTime? ReceiptDate { get; set; }
 
-        public string TransportType { get; set; }
+        public string? TransportType { get; set; }
 
-        public string VehicleCode { get; set; }
+        public string? VehicleCode { get; set; }
 
-        public string VehicleInfo { get; set; }
+        public string? VehicleInfo { get; set; }
 
-        public string VehicleUnit { get; set; }
+        public string? VehicleUnit { get; set; }
 
-        public string StorageCode { get; set; }
+        public string? StorageCode { get; set; }
 
-        public string StorageName { get; set; }
+        public string? StorageName { get; set; }
 
-        public string Representative { get; set; }
+        public string? Representative { get; set; }
 
-        public string Email { get; set; }
+        public string? Email { get; set; }
 
-        public string Phone { get; set; }
+        public string? Phone { get; set; }
 
-        public string Note { get; set; }
+        public string? Note { get; set; }
 
-        public string Status { get; set; }
- 
+        public string? Status { get; set; }
+
+        public string? CancelReason { get; set; }
+
+        public string? CancelBy { get; set; }
+
+        public DateTime? CancelDate { get; set; }
+
+        public string? RejectReason { get; set; }
+
+        public string? ApproveBy { get; set; }
+
+        public DateTime? ApproveDate { get; set; }
+
+        public string? RejectBy { get; set; }
+
+        public DateTime? RejectDate { get; set; }
+
+        public string? DeliveryBy { get; set; }
+
+        public string? DeliveryNote { get; set; }
+
+        public bool IsOverCreditLimit { get; set; }
+
+        public string? CreditWarningMessage { get; set; }
 
         public List<PoHhkDetailItemDto> Items { get; set; } = new List<PoHhkDetailItemDto>();
 
@@ -50,5 +73,13 @@ namespace DMS.BUSINESS.Dtos.PO
         {
             profile.CreateMap<TblPoHhk, PoHhkDto>().ReverseMap();
         }
+    }
+
+    public class PoSearchFilter : BaseFilter
+    {
+        public string? Status { get; set; }
+        public string? CustomerCode { get; set; }
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
     }
 }

@@ -38,7 +38,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = Rights.MDM.View)]
+        [CustomAuthorize(Right = $"{Rights.MDM.View},{Rights.PO.Create},{Rights.PO.Update}")]
         public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
         {
             var transferObject = new TransferObject();
