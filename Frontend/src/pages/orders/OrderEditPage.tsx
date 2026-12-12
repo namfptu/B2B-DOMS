@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Alert,
@@ -33,6 +33,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { customerApi } from '@/api/customer.api';
 import { orderApi } from '@/api/order.api';
+import { isConcurrencyError } from '@/utils/apiHandler';
 import { productApi } from '@/api/product.api';
 import { storageApi, unLoadPointApi } from '@/api/storage.api';
 import { transportVehicleApi } from '@/api/vehicle.api';
@@ -111,74 +112,74 @@ export function OrderEditPage() {
 
   const isEditable = order?.status === '1' || order?.status === '5';
 
-  useEffect(() => {
+  const loadData = useCallback(async () => {
     if (!code) {
-      setLoadError('Không tìm thấy mã đơn hàng trên đường dẫn.');
+      setLoadError('Không tìm thấy mã đơn hàng.');
       setLoadingPage(false);
       return;
     }
 
-    const loadData = async () => {
-      setLoadingPage(true);
-      setLoadError(null);
-      try {
-        const [orderData, customerList, storageList, vehicleList, productList] =
-          await Promise.all([
-            orderApi.getByCode(code),
-            customerApi.getAll({ isActive: true }),
-            storageApi.getActive(),
-            transportVehicleApi.getActive(),
-            productApi.getActive(),
-          ]);
+    setLoadingPage(true);
+    setLoadError(null);
+    try {
+      const [orderData, customerList, storageList, vehicleList, productList] =
+        await Promise.all([
+          orderApi.getByCode(code),
+          customerApi.getAll({ isActive: true }),
+          storageApi.getActive(),
+          transportVehicleApi.getActive(),
+          productApi.getActive(),
+        ]);
 
-        setCustomers(customerList ?? []);
-        setStorages(storageList ?? []);
-        setVehicles(vehicleList ?? []);
-        setProducts(productList ?? []);
-        setOrder(orderData);
+      setCustomers(customerList ?? []);
+      setStorages(storageList ?? []);
+      setVehicles(vehicleList ?? []);
+      setProducts(productList ?? []);
+      setOrder(orderData);
 
-        const parsedNote = parseUnloadPointFromNote(orderData.note);
-        form.setFieldsValue({
-          customerCode: orderData.customerCode ?? '',
-          unloadPointCode: parsedNote.unloadPointCode,
-          storageCode: orderData.storageCode ?? undefined,
-          vehicleCode: orderData.vehicleCode ?? undefined,
-          deliveryDate: orderData.deliveryDate
-            ? dayjs(orderData.deliveryDate)
-            : dayjs().add(1, 'day'),
-          representative: orderData.representative ?? '',
-          phone: orderData.phone ?? '',
-          email: orderData.email ?? '',
-          note: parsedNote.cleanNote,
-        });
+      const parsedNote = parseUnloadPointFromNote(orderData.note);
+      form.setFieldsValue({
+        customerCode: orderData.customerCode ?? '',
+        unloadPointCode: parsedNote.unloadPointCode,
+        storageCode: orderData.storageCode ?? undefined,
+        vehicleCode: orderData.vehicleCode ?? undefined,
+        deliveryDate: orderData.deliveryDate
+          ? dayjs(orderData.deliveryDate)
+          : dayjs().add(1, 'day'),
+        representative: orderData.representative ?? '',
+        phone: orderData.phone ?? '',
+        email: orderData.email ?? '',
+        note: parsedNote.cleanNote,
+      });
 
-        const mappedItems: OrderItemRow[] = (orderData.items ?? []).map(
-          (it, idx) => {
-            const prod = (productList ?? []).find(
-              (p) => p.code === it.materialCode,
-            );
-            return {
-              rowKey: `row-init-${idx}-${it.materialCode}`,
-              materialCode: it.materialCode,
-              unitCode: it.unitCode,
-              unitName: prod?.unitProductName ?? prod?.unit ?? it.unitCode,
-              quantity: Number(it.quantity ?? 0),
-            };
-          },
-        );
+      const mappedItems: OrderItemRow[] = (orderData.items ?? []).map(
+        (it, idx) => {
+          const prod = (productList ?? []).find(
+            (p) => p.code === it.materialCode,
+          );
+          return {
+            rowKey: `row-init-${idx}-${it.materialCode}`,
+            materialCode: it.materialCode,
+            unitCode: it.unitCode,
+            unitName: prod?.unitProductName ?? prod?.unit ?? it.unitCode,
+            quantity: Number(it.quantity ?? 0),
+          };
+        },
+      );
 
-        setItems(mappedItems.length > 0 ? mappedItems : [createEmptyRow(1)]);
-      } catch {
-        setLoadError(
-          'Không thể tải thông tin đơn hàng. Đơn hàng không tồn tại hoặc bạn không có quyền truy cập.',
-        );
-      } finally {
-        setLoadingPage(false);
-      }
-    };
-
-    void loadData();
+      setItems(mappedItems.length > 0 ? mappedItems : [createEmptyRow(1)]);
+    } catch {
+      setLoadError(
+        'Không thể tải thông tin đơn hàng. Đơn hàng không tồn tại hoặc bạn không có quyền truy cập.',
+      );
+    } finally {
+      setLoadingPage(false);
+    }
   }, [code, form]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const selectedCustomer = useMemo(
     () =>
@@ -353,6 +354,7 @@ export function OrderEditPage() {
       phone: values.phone?.trim() || undefined,
       email: values.email?.trim() || undefined,
       note: noteParts.filter(Boolean).join(' | ') || undefined,
+      rowVersion: order.rowVersion,
       items: payloadItems,
     };
 
@@ -367,7 +369,10 @@ export function OrderEditPage() {
         });
       }
       navigate('/orders');
-    } catch {
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        void loadData();
+      }
       // Error message already displayed by handleApiResponse / axios interceptor
     } finally {
       setSubmitting(false);

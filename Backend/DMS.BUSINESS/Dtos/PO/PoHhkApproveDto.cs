@@ -12,6 +12,8 @@ namespace DMS.BUSINESS.Dtos.PO
 
         public string? Note { get; set; }
 
+        public byte[]? RowVersion { get; set; }
+
         [Required(ErrorMessage = "Danh sách mặt hàng duyệt không được để trống.")]
         public List<PoHhkApproveItemDto> Items { get; set; } = new List<PoHhkApproveItemDto>();
     }
@@ -36,5 +38,7 @@ namespace DMS.BUSINESS.Dtos.PO
 
         [Required(ErrorMessage = "Lý do từ chối không được để trống.")]
         public string RejectReason { get; set; } = string.Empty;
+
+        public byte[]? RowVersion { get; set; }
     }
 }

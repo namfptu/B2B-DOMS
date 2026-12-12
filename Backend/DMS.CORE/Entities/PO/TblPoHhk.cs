@@ -89,5 +89,9 @@ namespace DMS.CORE.Entities.PO
 
         [Column("DELIVERY_NOTE")]
         public string? DeliveryNote { get; set; }
+
+        [Timestamp]
+        [Column("ROW_VERSION")]
+        public byte[]? RowVersion { get; set; }
     }
 }

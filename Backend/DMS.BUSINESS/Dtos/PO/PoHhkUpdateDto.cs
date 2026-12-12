@@ -40,6 +40,8 @@ namespace DMS.BUSINESS.Dtos.PO
 
         public string? Note { get; set; }
 
+        public byte[]? RowVersion { get; set; }
+
         public List<PoHhkDetailItemDto> Items { get; set; } = new List<PoHhkDetailItemDto>();
     }
 
@@ -50,5 +52,7 @@ namespace DMS.BUSINESS.Dtos.PO
     {
         [Required(ErrorMessage = "Lý do hủy đơn không được để trống.")]
         public string CancelReason { get; set; } = string.Empty;
+
+        public byte[]? RowVersion { get; set; }
     }
 }
