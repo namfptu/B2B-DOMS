@@ -28,6 +28,10 @@ namespace DMS.CORE
                     .StartsAt(1)
                     .IncrementsBy(1);
 
+            modelBuilder.HasSequence<int>("RETURN_SEQUENCE")
+                    .StartsAt(1)
+                    .IncrementsBy(1);
+
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<TblMdProductList>()
@@ -59,6 +63,14 @@ namespace DMS.CORE
                 .HasKey(d => new { d.HeaderCode, d.MaterialCode });
 
             modelBuilder.Entity<TblPoHhk>()
+                .Property(p => p.RowVersion)
+                .IsRowVersion();
+
+            // Composite key for PO return detail: (HEADER_CODE, MATERIAL_CODE)
+            modelBuilder.Entity<TblPoReturnDetail>()
+                .HasKey(d => new { d.HeaderCode, d.MaterialCode });
+
+            modelBuilder.Entity<TblPoReturn>()
                 .Property(p => p.RowVersion)
                 .IsRowVersion();
 
@@ -179,6 +191,8 @@ namespace DMS.CORE
         public DbSet<TblPoHhk> TblPoHhk { get; set; }
         public DbSet<TblPoHhkDetail> TblPoHhkDetail { get; set; }
         public DbSet<TblPoHhkHistory> TblPoHhkHistory { get; set; }
+        public DbSet<TblPoReturn> TblPoReturn { get; set; }
+        public DbSet<TblPoReturnDetail> TblPoReturnDetail { get; set; }
         #endregion
 
         #region Meeting
