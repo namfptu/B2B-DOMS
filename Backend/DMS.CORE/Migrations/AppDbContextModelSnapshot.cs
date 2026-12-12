@@ -24,6 +24,8 @@ namespace DMS.CORE.Migrations
 
             modelBuilder.HasSequence<int>("ORDER_SEQUENCE");
 
+            modelBuilder.HasSequence<int>("RETURN_SEQUENCE");
+
             modelBuilder.Entity("DMS.CORE.Entities.AD.TblActionLog", b =>
                 {
                     b.Property<int>("Id")
@@ -1997,6 +1999,171 @@ namespace DMS.CORE.Migrations
                     b.HasKey("Pkid");
 
                     b.ToTable("T_PO_HHK_HISTORY");
+                });
+
+            modelBuilder.Entity("DMS.CORE.Entities.PO.TblPoReturn", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("CODE");
+
+                    b.Property<string>("ApproveBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("APPROVE_BY");
+
+                    b.Property<DateTime?>("ApproveDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("APPROVE_DATE");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_BY");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CANCEL_DATE");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_REASON");
+
+                    b.Property<string>("CreateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("CREATE_BY");
+
+                    b.Property<DateTime?>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<string>("CustomerCode")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CUSTOMER_CODE");
+
+                    b.Property<string>("CustomerName")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CUSTOMER_NAME");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("IS_ACTIVE");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("NOTE");
+
+                    b.Property<string>("OriginalOrderCode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ORIGINAL_ORDER_CODE");
+
+                    b.Property<string>("RejectBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_BY");
+
+                    b.Property<DateTime?>("RejectDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("REJECT_DATE");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_REASON");
+
+                    b.Property<DateTime?>("ReturnDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("RETURN_DATE");
+
+                    b.Property<string>("ReturnReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("RETURN_REASON");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ROW_VERSION");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("STATUS");
+
+                    b.Property<string>("StorageCode")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("STORAGE_CODE");
+
+                    b.Property<string>("StorageName")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("STORAGE_NAME");
+
+                    b.Property<string>("UpdateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("UPDATE_BY");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("T_PO_RETURN");
+                });
+
+            modelBuilder.Entity("DMS.CORE.Entities.PO.TblPoReturnDetail", b =>
+                {
+                    b.Property<string>("HeaderCode")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("HEADER_CODE");
+
+                    b.Property<string>("MaterialCode")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("MATERIAL_CODE");
+
+                    b.Property<decimal?>("ApprovedReturnQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("APPROVED_RETURN_QUANTITY");
+
+                    b.Property<string>("CreateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("CREATE_BY");
+
+                    b.Property<DateTime?>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<decimal?>("DeliveredQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("DELIVERED_QUANTITY");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("IS_ACTIVE");
+
+                    b.Property<int?>("NumberItem")
+                        .HasColumnType("int")
+                        .HasColumnName("NUMBER_ITEM");
+
+                    b.Property<string>("ReasonNote")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REASON_NOTE");
+
+                    b.Property<decimal>("ReturnQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("RETURN_QUANTITY");
+
+                    b.Property<string>("UnitCode")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("UNIT_CODE");
+
+                    b.Property<string>("UpdateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("UPDATE_BY");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.HasKey("HeaderCode", "MaterialCode");
+
+                    b.ToTable("T_PO_RETURN_DETAIL");
                 });
 
             modelBuilder.Entity("DMS.CORE.Entities.AD.TblAdAccountGroupRight", b =>
