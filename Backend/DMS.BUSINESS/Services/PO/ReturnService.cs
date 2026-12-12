@@ -24,6 +24,8 @@ namespace DMS.BUSINESS.Services.PO
         Task<PoReturnDto?> GetByCode(string code);
         Task<PagedResponseDto> Search(PoReturnSearchFilter filter);
         Task<PoReturnDto?> CancelReturn(string code, PoReturnCancelDto cancelDto, string? cancelBy);
+        Task<PoReturnDto?> ApproveReturn(PoReturnApproveDto approveDto, string? approveBy);
+        Task<PoReturnDto?> RejectReturn(PoReturnRejectDto rejectDto, string? rejectBy);
         Task<IList<PoReturnableItemDto>?> GetReturnableItems(string orderCode);
     }
 
@@ -535,6 +537,210 @@ namespace DMS.BUSINESS.Services.PO
                 {
                     await transaction.RollbackAsync();
                     throw new Exception($"Lỗi khi hủy phiếu trả hàng: {ex.Message}", ex);
+                }
+            }
+            catch (Exception ex)
+            {
+                Status = false;
+                Exception = ex;
+                return null;
+            }
+        }
+
+        public async Task<PoReturnDto?> ApproveReturn(PoReturnApproveDto approveDto, string? approveBy)
+        {
+            try
+            {
+                var returnCode = Clean(approveDto?.Code);
+                if (string.IsNullOrWhiteSpace(returnCode))
+                {
+                    return FailValidation<PoReturnDto>("Mã phiếu trả hàng không hợp lệ.");
+                }
+
+                var entity = await _dbContext.TblPoReturn.FirstOrDefaultAsync(x => x.Code == returnCode);
+                if (entity == null)
+                {
+                    return FailValidation<PoReturnDto>($"Không tìm thấy phiếu trả hàng '{returnCode}'.", "404");
+                }
+
+                if (entity.Status != "1")
+                {
+                    return FailValidation<PoReturnDto>(
+                        $"Không thể duyệt phiếu trả hàng đang ở trạng thái '{entity.Status}' (chỉ cho phép duyệt khi đang Chờ duyệt trả).");
+                }
+
+                var details = await _dbContext.TblPoReturnDetail
+                    .Where(d => d.HeaderCode == returnCode)
+                    .OrderBy(d => d.NumberItem)
+                    .ToListAsync();
+
+                if (details.Count == 0)
+                {
+                    return FailValidation<PoReturnDto>($"Phiếu trả hàng '{returnCode}' không có chi tiết mặt hàng.");
+                }
+
+                var approvedQtyByMaterial = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                if (approveDto?.Items != null && approveDto.Items.Count > 0)
+                {
+                    var detailMap = details.ToDictionary(d => d.MaterialCode, StringComparer.OrdinalIgnoreCase);
+                    foreach (var item in approveDto.Items)
+                    {
+                        var matCode = Clean(item.MaterialCode);
+                        if (string.IsNullOrWhiteSpace(matCode) || !detailMap.TryGetValue(matCode, out var detail))
+                        {
+                            return FailValidation<PoReturnDto>($"Mặt hàng '{item.MaterialCode}' không tồn tại trong phiếu trả hàng '{returnCode}'.");
+                        }
+
+                        if (item.ApprovedReturnQuantity < 0 || item.ApprovedReturnQuantity > detail.ReturnQuantity)
+                        {
+                            return FailValidation<PoReturnDto>(
+                                $"Mặt hàng '{detail.MaterialCode}': Số lượng duyệt nhập kho ({item.ApprovedReturnQuantity}) phải nằm trong khoảng [0 .. {detail.ReturnQuantity}].");
+                        }
+
+                        approvedQtyByMaterial[detail.MaterialCode] = item.ApprovedReturnQuantity;
+                    }
+
+                    foreach (var d in details)
+                    {
+                        if (!approvedQtyByMaterial.ContainsKey(d.MaterialCode))
+                        {
+                            approvedQtyByMaterial[d.MaterialCode] = 0m;
+                        }
+                    }
+
+                    if (approvedQtyByMaterial.Values.Sum() <= 0)
+                    {
+                        return FailValidation<PoReturnDto>("Tổng số lượng thực nhận nhập kho phải lớn hơn 0. Nếu từ chối toàn bộ, vui lòng dùng chức năng Từ chối.");
+                    }
+                }
+                else
+                {
+                    foreach (var d in details)
+                    {
+                        approvedQtyByMaterial[d.MaterialCode] = d.ReturnQuantity;
+                    }
+                }
+
+                using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+                try
+                {
+                    var now = DateTime.Now;
+                    var actor = Clean(approveBy)
+                        ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
+                        ?? "SYSTEM";
+
+                    ApplyRowVersionIfProvided(entity, approveDto?.RowVersion);
+                    entity.Status = "2"; // Đã duyệt nhập kho
+                    entity.ApproveBy = actor;
+                    entity.ApproveDate = now;
+                    if (!string.IsNullOrWhiteSpace(approveDto?.Note))
+                    {
+                        entity.Note = string.IsNullOrWhiteSpace(entity.Note)
+                            ? Clean(approveDto.Note)
+                            : $"{entity.Note} | Ghi chú nhập kho: {Clean(approveDto.Note)}";
+                    }
+
+                    foreach (var d in details)
+                    {
+                        d.ApprovedReturnQuantity = approvedQtyByMaterial[d.MaterialCode];
+                    }
+
+                    AddOutboxEvent("ReturnApproved", entity, actor, now, new
+                    {
+                        entity.OriginalOrderCode,
+                        entity.StorageCode,
+                        Items = details.Select(d => new
+                        {
+                            d.MaterialCode,
+                            d.ReturnQuantity,
+                            d.ApprovedReturnQuantity
+                        })
+                    });
+
+                    await _dbContext.SaveChangesAsync();
+                    await transaction.CommitAsync();
+
+                    return await GetByCode(returnCode);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    throw new Exception($"Lỗi khi duyệt nhập kho phiếu trả hàng: {ex.Message}", ex);
+                }
+            }
+            catch (Exception ex)
+            {
+                Status = false;
+                Exception = ex;
+                return null;
+            }
+        }
+
+        public async Task<PoReturnDto?> RejectReturn(PoReturnRejectDto rejectDto, string? rejectBy)
+        {
+            try
+            {
+                var returnCode = Clean(rejectDto?.Code);
+                if (string.IsNullOrWhiteSpace(returnCode))
+                {
+                    return FailValidation<PoReturnDto>("Mã phiếu trả hàng không hợp lệ.");
+                }
+
+                var reason = Clean(rejectDto?.RejectReason);
+                if (string.IsNullOrWhiteSpace(reason))
+                {
+                    return FailValidation<PoReturnDto>("Vui lòng nhập lý do từ chối phiếu trả hàng.");
+                }
+
+                var entity = await _dbContext.TblPoReturn.FirstOrDefaultAsync(x => x.Code == returnCode);
+                if (entity == null)
+                {
+                    return FailValidation<PoReturnDto>($"Không tìm thấy phiếu trả hàng '{returnCode}'.", "404");
+                }
+
+                if (entity.Status != "1")
+                {
+                    return FailValidation<PoReturnDto>(
+                        $"Không thể từ chối phiếu trả hàng đang ở trạng thái '{entity.Status}' (chỉ cho phép từ chối khi đang Chờ duyệt trả).");
+                }
+
+                using var transaction = await _dbContext.Database.BeginTransactionAsync();
+
+                try
+                {
+                    var now = DateTime.Now;
+                    var actor = Clean(rejectBy)
+                        ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
+                        ?? "SYSTEM";
+
+                    ApplyRowVersionIfProvided(entity, rejectDto?.RowVersion);
+                    entity.Status = "3"; // Từ chối trả
+                    entity.RejectBy = actor;
+                    entity.RejectDate = now;
+                    entity.RejectReason = reason;
+
+                    AddOutboxEvent("ReturnRejected", entity, actor, now, new { RejectReason = reason });
+                    await _dbContext.SaveChangesAsync();
+
+                    await transaction.CommitAsync();
+
+                    return await GetByCode(returnCode);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
+                }
+                catch (Exception ex)
+                {
+                    await transaction.RollbackAsync();
+                    throw new Exception($"Lỗi khi từ chối phiếu trả hàng: {ex.Message}", ex);
                 }
             }
             catch (Exception ex)

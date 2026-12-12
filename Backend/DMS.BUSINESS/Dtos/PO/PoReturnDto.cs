@@ -118,6 +118,37 @@ namespace DMS.BUSINESS.Dtos.PO
         public byte[]? RowVersion { get; set; }
     }
 
+    public class PoReturnApproveDto
+    {
+        [Required(ErrorMessage = "Mã phiếu trả hàng không được để trống.")]
+        public string Code { get; set; } = string.Empty;
+
+        public string? Note { get; set; }
+
+        public byte[]? RowVersion { get; set; }
+
+        public List<PoReturnApproveItemDto> Items { get; set; } = new List<PoReturnApproveItemDto>();
+    }
+
+    public class PoReturnApproveItemDto
+    {
+        [Required]
+        public string MaterialCode { get; set; } = string.Empty;
+
+        public decimal ApprovedReturnQuantity { get; set; }
+    }
+
+    public class PoReturnRejectDto
+    {
+        [Required(ErrorMessage = "Mã phiếu trả hàng không được để trống.")]
+        public string Code { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Vui lòng nhập lý do từ chối phiếu trả hàng.")]
+        public string RejectReason { get; set; } = string.Empty;
+
+        public byte[]? RowVersion { get; set; }
+    }
+
     public class PoReturnSearchFilter : BaseFilter
     {
         public string? Status { get; set; }

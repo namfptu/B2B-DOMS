@@ -167,6 +167,86 @@ namespace DMS.API.Controllers.PO
         }
 
         /// <summary>
+        /// Duyệt nhập kho phiếu trả hàng (Thủ kho kiểm tra & xác nhận số lượng thực nhận nhập lại)
+        /// </summary>
+        [HttpPost("Approve")]
+        [CustomAuthorize(Right = Rights.RTN.Approve)]
+        public async Task<IActionResult> Approve([FromBody] PoReturnApproveDto approveDto)
+        {
+            var transferObject = new TransferObject();
+
+            try
+            {
+                var approveBy = User?.Identity?.Name
+                    ?? User?.FindFirst(ClaimTypes.Name)?.Value
+                    ?? User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? "SYSTEM";
+
+                var result = await _service.ApproveReturn(approveDto, approveBy);
+
+                if (_service.Status && result != null)
+                {
+                    transferObject.Status = true;
+                    transferObject.Data = result;
+                    transferObject.MessageObject.MessageType = MessageType.Success;
+                    transferObject.GetMessage("0100", _service);
+                }
+                else
+                {
+                    return HandleFailure(transferObject, "0101");
+                }
+            }
+            catch (Exception ex)
+            {
+                transferObject.Status = false;
+                transferObject.MessageObject.MessageType = MessageType.Error;
+                transferObject.MessageObject.Message = $"Lỗi khi duyệt nhập kho phiếu trả hàng: {ex.Message}";
+            }
+
+            return Ok(transferObject);
+        }
+
+        /// <summary>
+        /// Từ chối phiếu trả hàng (bắt buộc nhập lý do)
+        /// </summary>
+        [HttpPost("Reject")]
+        [CustomAuthorize(Right = Rights.RTN.Approve)]
+        public async Task<IActionResult> Reject([FromBody] PoReturnRejectDto rejectDto)
+        {
+            var transferObject = new TransferObject();
+
+            try
+            {
+                var rejectBy = User?.Identity?.Name
+                    ?? User?.FindFirst(ClaimTypes.Name)?.Value
+                    ?? User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? "SYSTEM";
+
+                var result = await _service.RejectReturn(rejectDto, rejectBy);
+
+                if (_service.Status && result != null)
+                {
+                    transferObject.Status = true;
+                    transferObject.Data = result;
+                    transferObject.MessageObject.MessageType = MessageType.Success;
+                    transferObject.GetMessage("0100", _service);
+                }
+                else
+                {
+                    return HandleFailure(transferObject, "0101");
+                }
+            }
+            catch (Exception ex)
+            {
+                transferObject.Status = false;
+                transferObject.MessageObject.MessageType = MessageType.Error;
+                transferObject.MessageObject.Message = $"Lỗi khi từ chối phiếu trả hàng: {ex.Message}";
+            }
+
+            return Ok(transferObject);
+        }
+
+        /// <summary>
         /// Lấy danh sách mặt hàng của đơn hàng gốc (trạng thái 7) kèm số lượng đã thực xuất và số lượng còn có thể trả
         /// </summary>
         [HttpGet("GetReturnableItems/{orderCode}")]
