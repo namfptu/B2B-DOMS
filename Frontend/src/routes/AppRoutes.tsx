@@ -4,6 +4,7 @@ import LoginPage from '@/pages/auth/LoginPage';
 import ComingSoonPage from '@/pages/common/ComingSoonPage';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
 import CustomerListPage from '@/pages/master-data/CustomerListPage';
+import StockOverviewPage from '@/pages/inventory/StockOverviewPage';
 import ProductListPage from '@/pages/master-data/ProductListPage';
 import StorageListPage from '@/pages/master-data/StorageListPage';
 import VehicleListPage from '@/pages/logistics/VehicleListPage';
@@ -91,10 +92,7 @@ export function AppRoutes() {
           path="/inventory"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.INV.VIEW}>
-              <ComingSoonPage
-                title="Giám sát tồn kho & giữ hàng"
-                moduleCode="INV-01"
-              />
+              <StockOverviewPage />
             </ProtectedRoute>
           }
         />
