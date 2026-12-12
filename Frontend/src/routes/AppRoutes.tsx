@@ -11,6 +11,9 @@ import OrderCreatePage from '@/pages/orders/OrderCreatePage';
 import OrderDetailPage from '@/pages/orders/OrderDetailPage';
 import OrderEditPage from '@/pages/orders/OrderEditPage';
 import OrderListPage from '@/pages/orders/OrderListPage';
+import ReturnCreatePage from '@/pages/returns/ReturnCreatePage';
+import ReturnDetailPage from '@/pages/returns/ReturnDetailPage';
+import ReturnListPage from '@/pages/returns/ReturnListPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
 import { PERMISSIONS } from '@/constants/permissions';
 
@@ -64,10 +67,23 @@ export function AppRoutes() {
           path="/returns"
           element={
             <ProtectedRoute requiredRight={PERMISSIONS.RTN.VIEW}>
-              <ComingSoonPage
-                title="Quản lý phiếu trả hàng"
-                moduleCode="RTN-01"
-              />
+              <ReturnListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/returns/create"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.RTN.CREATE}>
+              <ReturnCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/returns/:code"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.RTN.VIEW}>
+              <ReturnDetailPage />
             </ProtectedRoute>
           }
         />

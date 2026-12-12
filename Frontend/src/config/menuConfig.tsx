@@ -43,10 +43,22 @@ export const APP_MENU_ITEMS: AppMenuItem[] = [
     ],
   },
   {
-    key: '/returns',
+    key: '/returns-group',
     label: 'Trả hàng',
     icon: <RollbackOutlined />,
     requiredRight: PERMISSIONS.RTN.VIEW,
+    children: [
+      {
+        key: '/returns',
+        label: 'Danh sách trả hàng',
+        requiredRight: PERMISSIONS.RTN.VIEW,
+      },
+      {
+        key: '/returns/create',
+        label: 'Tạo phiếu trả hàng',
+        requiredRight: PERMISSIONS.RTN.CREATE,
+      },
+    ],
   },
   {
     key: '/inventory',
