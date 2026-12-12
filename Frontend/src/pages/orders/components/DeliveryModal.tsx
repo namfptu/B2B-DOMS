@@ -13,6 +13,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import { CarOutlined } from '@ant-design/icons';
 import { orderApi } from '@/api/order.api';
+import { isConcurrencyError } from '@/utils/apiHandler';
 import type {
   PoHhkDeliveryItemDto,
   PoHhkDetailItemDto,
@@ -35,6 +36,7 @@ interface DeliveryModalProps {
   order: PoHhkDto | null;
   onCancel: () => void;
   onSuccess: (updatedOrder: PoHhkDto) => void;
+  onConflict?: () => void;
 }
 
 function roundTwo(val: number): number {
@@ -46,6 +48,7 @@ export function DeliveryModal({
   order,
   onCancel,
   onSuccess,
+  onConflict,
 }: DeliveryModalProps) {
   const [rows, setRows] = useState<DeliveryRow[]>([]);
   const [note, setNote] = useState('');
@@ -130,11 +133,15 @@ export function DeliveryModal({
       const updated = await orderApi.confirmDelivery({
         code: order.code,
         note: note.trim() || undefined,
+        rowVersion: order.rowVersion,
         items: itemsPayload,
       });
       onSuccess(updated);
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        onConflict?.();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setSubmitting(false);
     }

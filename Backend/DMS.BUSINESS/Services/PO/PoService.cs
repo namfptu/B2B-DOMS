@@ -4,6 +4,7 @@ using DMS.BUSINESS.Common;
 using DMS.BUSINESS.Dtos.PO;
 using DMS.BUSINESS.Services.MD;
 using DMS.CORE;
+using DMS.CORE.Entities.AD;
 using DMS.CORE.Entities.MD;
 using DMS.CORE.Entities.MD.Attributes;
 using DMS.CORE.Entities.PO;
@@ -15,6 +16,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace DMS.BUSINESS.Services.PO
@@ -57,6 +59,51 @@ namespace DMS.BUSINESS.Services.PO
             MessageObject.Code = code;
             MessageObject.Message = message;
             return null;
+        }
+
+        private PoHhkDto? FailConcurrencyConflict()
+        {
+            _dbContext.ChangeTracker.Clear();
+            Status = false;
+            MessageObject.Code = "409";
+            MessageObject.Message = "Đơn hàng vừa được người khác cập nhật, vui lòng tải lại dữ liệu mới nhất.";
+            return null;
+        }
+
+        private void ApplyRowVersionIfProvided(TblPoHhk order, byte[]? rowVersion)
+        {
+            if (rowVersion != null && rowVersion.Length > 0)
+            {
+                _dbContext.Entry(order).Property(x => x.RowVersion).OriginalValue = rowVersion;
+            }
+        }
+
+        private void AddOutboxEvent(string eventType, TblPoHhk order, string? actor, DateTime occurredOn, object? extraData = null)
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                order.Code,
+                order.CustomerCode,
+                order.CustomerName,
+                order.Status,
+                order.StorageCode,
+                order.VehicleCode,
+                Actor = actor,
+                OccurredOn = occurredOn,
+                Extra = extraData
+            });
+
+            _dbContext.TblSysOutboxMessage.Add(new TblSysOutboxMessage
+            {
+                Id = Guid.NewGuid(),
+                EventType = eventType,
+                AggregateType = "PO",
+                AggregateId = order.Code,
+                Payload = payload,
+                OccurredOn = occurredOn,
+                RetryCount = 0,
+                Status = "Pending"
+            });
         }
 
         /// <summary>
@@ -358,7 +405,9 @@ namespace DMS.BUSINESS.Services.PO
                         StatusDate = now,
                     };
 
+                    var actor = Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name) ?? "SYSTEM";
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderCreated", header, actor, now);
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -434,6 +483,8 @@ namespace DMS.BUSINESS.Services.PO
                 try
                 {
                     var now = DateTime.Now;
+                    var actor = Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name) ?? "SYSTEM";
+                    ApplyRowVersionIfProvided(order, updateDto.RowVersion);
                     var (transportTypeCode, vehicleInfo, vehicleUnit) = await ResolveVehicleAndTransportAsync(
                         ctx.VehicleCode,
                         updateDto.TransportType,
@@ -521,6 +572,7 @@ namespace DMS.BUSINESS.Services.PO
                     };
 
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderUpdated", order, Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name) ?? "SYSTEM", now);
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -530,6 +582,11 @@ namespace DMS.BUSINESS.Services.PO
                     resultDto.IsOverCreditLimit = ctx.IsOverCreditLimit;
                     resultDto.CreditWarningMessage = ctx.CreditWarningMessage;
                     return resultDto;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
                 }
                 catch (Exception ex)
                 {
@@ -596,6 +653,7 @@ namespace DMS.BUSINESS.Services.PO
                         ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
                         ?? "SYSTEM";
 
+                    ApplyRowVersionIfProvided(order, cancelDto?.RowVersion);
                     order.Status = "4"; // Đã hủy
                     order.CancelReason = reason;
                     order.CancelBy = actor;
@@ -611,6 +669,7 @@ namespace DMS.BUSINESS.Services.PO
                     };
 
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderCancelled", order, actor, now, new { CancelReason = reason });
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -633,6 +692,11 @@ namespace DMS.BUSINESS.Services.PO
                     }).ToList();
 
                     return resultDto;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
                 }
                 catch (Exception ex)
                 {
@@ -744,6 +808,8 @@ namespace DMS.BUSINESS.Services.PO
                         ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
                         ?? "SYSTEM";
 
+                    ApplyRowVersionIfProvided(order, approveDto.RowVersion);
+
                     // Đặt mặc định 0 trước khi gán lại cho các dòng được duyệt
                     foreach (var d in details)
                     {
@@ -771,6 +837,7 @@ namespace DMS.BUSINESS.Services.PO
                     };
 
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderApproved", order, actor, now, new { TotalApproveQuantity = totalApproveQty });
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -787,6 +854,11 @@ namespace DMS.BUSINESS.Services.PO
                     }).ToList();
 
                     return resultDto;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
                 }
                 catch (Exception ex)
                 {
@@ -903,6 +975,8 @@ namespace DMS.BUSINESS.Services.PO
                         ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
                         ?? "SYSTEM";
 
+                    ApplyRowVersionIfProvided(order, deliveryDto.RowVersion);
+
                     foreach (var d in details)
                     {
                         d.RealQuantity = 0m;
@@ -930,6 +1004,7 @@ namespace DMS.BUSINESS.Services.PO
                     };
 
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderDelivered", order, actor, now, new { TotalRealQuantity = totalRealQty });
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -946,6 +1021,11 @@ namespace DMS.BUSINESS.Services.PO
                     }).ToList();
 
                     return resultDto;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
                 }
                 catch (Exception ex)
                 {
@@ -1001,6 +1081,7 @@ namespace DMS.BUSINESS.Services.PO
                         ?? Clean(_httpContextAccessor.HttpContext?.User?.Identity?.Name)
                         ?? "SYSTEM";
 
+                    ApplyRowVersionIfProvided(order, rejectDto.RowVersion);
                     order.Status = "5"; // Bị từ chối
                     order.RejectReason = reason;
                     order.RejectBy = actor;
@@ -1016,6 +1097,7 @@ namespace DMS.BUSINESS.Services.PO
                     };
 
                     _dbContext.TblPoHhkHistory.Add(history);
+                    AddOutboxEvent("OrderRejected", order, actor, now, new { RejectReason = reason });
                     await _dbContext.SaveChangesAsync();
 
                     await transaction.CommitAsync();
@@ -1038,6 +1120,11 @@ namespace DMS.BUSINESS.Services.PO
                     }).ToList();
 
                     return resultDto;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync();
+                    return FailConcurrencyConflict();
                 }
                 catch (Exception ex)
                 {

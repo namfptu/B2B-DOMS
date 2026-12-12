@@ -29,6 +29,7 @@ import {
 } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { orderApi } from '@/api/order.api';
+import { isConcurrencyError } from '@/utils/apiHandler';
 import { PERMISSIONS } from '@/constants/permissions';
 import ApprovalModal from '@/pages/orders/components/ApprovalModal';
 import DeliveryModal from '@/pages/orders/components/DeliveryModal';
@@ -82,6 +83,9 @@ export function OrderListPage() {
 
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectTargetCode, setRejectTargetCode] = useState<string | null>(null);
+  const [rejectTargetRowVersion, setRejectTargetRowVersion] = useState<
+    string | null | undefined
+  >(undefined);
   const [rejectReason, setRejectReason] = useState('');
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(
     null,
@@ -90,6 +94,9 @@ export function OrderListPage() {
 
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelTargetCode, setCancelTargetCode] = useState<string | null>(null);
+  const [cancelTargetRowVersion, setCancelTargetRowVersion] = useState<
+    string | null | undefined
+  >(undefined);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReasonError, setCancelReasonError] = useState<string | null>(
     null,
@@ -126,8 +133,9 @@ export function OrderListPage() {
     }
   };
 
-  const handleOpenReject = (code: string) => {
+  const handleOpenReject = (code: string, rowVersion?: string | null) => {
     setRejectTargetCode(code);
+    setRejectTargetRowVersion(rowVersion);
     setRejectReason('');
     setRejectReasonError(null);
     setRejectModalOpen(true);
@@ -146,13 +154,21 @@ export function OrderListPage() {
       await orderApi.reject({
         code: rejectTargetCode,
         rejectReason: trimmed,
+        rowVersion: rejectTargetRowVersion,
       });
       setRejectModalOpen(false);
       setRejectTargetCode(null);
+      setRejectTargetRowVersion(undefined);
       setRejectReason('');
       void fetchOrders();
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        setRejectModalOpen(false);
+        setRejectTargetCode(null);
+        setRejectTargetRowVersion(undefined);
+        void fetchOrders();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setRejecting(false);
     }
@@ -208,8 +224,9 @@ export function OrderListPage() {
     setPagination((prev) => ({ ...prev, currentPage: 1 }));
   };
 
-  const handleOpenCancel = (code: string) => {
+  const handleOpenCancel = (code: string, rowVersion?: string | null) => {
     setCancelTargetCode(code);
+    setCancelTargetRowVersion(rowVersion);
     setCancelReason('');
     setCancelReasonError(null);
     setCancelModalOpen(true);
@@ -225,13 +242,23 @@ export function OrderListPage() {
 
     setCancelling(true);
     try {
-      await orderApi.cancel(cancelTargetCode, { cancelReason: trimmed });
+      await orderApi.cancel(cancelTargetCode, {
+        cancelReason: trimmed,
+        rowVersion: cancelTargetRowVersion,
+      });
       setCancelModalOpen(false);
       setCancelTargetCode(null);
+      setCancelTargetRowVersion(undefined);
       setCancelReason('');
       void fetchOrders();
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        setCancelModalOpen(false);
+        setCancelTargetCode(null);
+        setCancelTargetRowVersion(undefined);
+        void fetchOrders();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setCancelling(false);
     }
@@ -386,7 +413,7 @@ export function OrderListPage() {
                     danger
                     size="small"
                     icon={<CloseCircleOutlined />}
-                    onClick={() => handleOpenReject(record.code)}
+                    onClick={() => handleOpenReject(record.code, record.rowVersion)}
                   >
                     Từ chối
                   </Button>
@@ -428,7 +455,7 @@ export function OrderListPage() {
                   danger
                   size="small"
                   icon={<StopOutlined />}
-                  onClick={() => handleOpenCancel(record.code)}
+                  onClick={() => handleOpenCancel(record.code, record.rowVersion)}
                 >
                   Hủy
                 </Button>
@@ -540,6 +567,11 @@ export function OrderListPage() {
           setApprovalOrder(null);
           void fetchOrders();
         }}
+        onConflict={() => {
+          setApprovalOpen(false);
+          setApprovalOrder(null);
+          void fetchOrders();
+        }}
       />
 
       <DeliveryModal
@@ -550,6 +582,11 @@ export function OrderListPage() {
           setDeliveryOrder(null);
         }}
         onSuccess={() => {
+          setDeliveryOpen(false);
+          setDeliveryOrder(null);
+          void fetchOrders();
+        }}
+        onConflict={() => {
           setDeliveryOpen(false);
           setDeliveryOrder(null);
           void fetchOrders();

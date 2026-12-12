@@ -105,7 +105,7 @@ namespace DMS.API.AppCode.Seed
                     RoleCode = "DISPATCHER",
                     Name = "Điều phối viên",
                     Notes = "Tạo đơn, điều phối xe và kiểm tra tải trọng",
-                    Rights = new[] { Rights.PO.View, Rights.PO.Create, Rights.PO.Update, Rights.PO.Cancel, Rights.RTN.View, Rights.INV.View, Rights.MDM.View, Rights.MDM.Create, Rights.MDM.Update }
+                    Rights = new[] { Rights.PO.View, Rights.PO.Create, Rights.PO.Update, Rights.PO.Cancel, Rights.RTN.View, Rights.RTN.Create, Rights.INV.View, Rights.MDM.View, Rights.MDM.Create, Rights.MDM.Update }
                 },
                 new
                 {

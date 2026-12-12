@@ -1,5 +1,9 @@
+import axios from 'axios';
 import { message, notification } from 'antd';
 import type { ApiResponse } from '@/types/api.types';
+
+export const isConcurrencyError = (error: unknown): boolean =>
+  axios.isAxiosError(error) && error.response?.status === 409;
 
 const DEFAULT_ERROR_MESSAGES: Record<string, string> = {
   '0001': 'Có lỗi hệ thống xảy ra, vui lòng thử lại.',

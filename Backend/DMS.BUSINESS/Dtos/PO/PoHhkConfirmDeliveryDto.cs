@@ -12,6 +12,8 @@ namespace DMS.BUSINESS.Dtos.PO
 
         public string? Note { get; set; }
 
+        public byte[]? RowVersion { get; set; }
+
         [Required(ErrorMessage = "Danh sách mặt hàng thực xuất không được để trống.")]
         public List<PoHhkDeliveryItemDto> Items { get; set; } = new List<PoHhkDeliveryItemDto>();
     }

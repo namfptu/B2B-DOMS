@@ -13,7 +13,6 @@ import {
   Spin,
   Table,
   Tag,
-  Timeline,
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -30,6 +29,8 @@ import { orderApi } from '@/api/order.api';
 import { PERMISSIONS } from '@/constants/permissions';
 import ApprovalModal from '@/pages/orders/components/ApprovalModal';
 import DeliveryModal from '@/pages/orders/components/DeliveryModal';
+import OrderTimeline from '@/pages/orders/components/OrderTimeline';
+import { isConcurrencyError } from '@/utils/apiHandler';
 import { useAuthStore } from '@/store/authStore';
 import {
   ORDER_STATUS_META,
@@ -116,12 +117,17 @@ export function OrderDetailPage() {
       await orderApi.reject({
         code: order.code,
         rejectReason: trimmed,
+        rowVersion: order.rowVersion,
       });
       setRejectModalOpen(false);
       setRejectReason('');
       await fetchOrderDetail();
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        setRejectModalOpen(false);
+        await fetchOrderDetail();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setRejecting(false);
     }
@@ -137,12 +143,19 @@ export function OrderDetailPage() {
 
     setCancelling(true);
     try {
-      await orderApi.cancel(order.code, { cancelReason: trimmed });
+      await orderApi.cancel(order.code, {
+        cancelReason: trimmed,
+        rowVersion: order.rowVersion,
+      });
       setCancelModalOpen(false);
       setCancelReason('');
       await fetchOrderDetail();
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        setCancelModalOpen(false);
+        await fetchOrderDetail();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setCancelling(false);
     }
@@ -440,46 +453,7 @@ export function OrderDetailPage() {
               />
             </Card>
 
-            <Card title="Lịch sử trạng thái">
-              {history.length > 0 ? (
-                <Timeline
-                  items={history.map((h) => {
-                    const meta = ORDER_STATUS_META[h.status];
-                    const dotColor =
-                      meta?.color === 'red'
-                        ? 'red'
-                        : meta?.color === 'green' || meta?.color === 'cyan'
-                          ? 'green'
-                          : 'blue';
-                    return {
-                      color: dotColor,
-                      children: (
-                        <Space direction="vertical" size={2}>
-                          <Space size={8}>
-                            <Tag color={meta?.color ?? 'default'}>
-                              {meta?.label ?? h.status}
-                            </Tag>
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              {h.statusDate
-                                ? dayjs(h.statusDate).format('DD/MM/YYYY HH:mm')
-                                : '--'}
-                            </Text>
-                            {h.createBy && (
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                ({h.createBy})
-                              </Text>
-                            )}
-                          </Space>
-                          <Text>{h.notes || '--'}</Text>
-                        </Space>
-                      ),
-                    };
-                  })}
-                />
-              ) : (
-                <Text type="secondary">Chưa có lịch sử xử lý.</Text>
-              )}
-            </Card>
+            <OrderTimeline order={order} history={history} />
           </Space>
         )}
       </Spin>
@@ -492,6 +466,10 @@ export function OrderDetailPage() {
           setApprovalOpen(false);
           void fetchOrderDetail();
         }}
+        onConflict={() => {
+          setApprovalOpen(false);
+          void fetchOrderDetail();
+        }}
       />
 
       <DeliveryModal
@@ -499,6 +477,10 @@ export function OrderDetailPage() {
         order={order}
         onCancel={() => setDeliveryOpen(false)}
         onSuccess={() => {
+          setDeliveryOpen(false);
+          void fetchOrderDetail();
+        }}
+        onConflict={() => {
           setDeliveryOpen(false);
           void fetchOrderDetail();
         }}

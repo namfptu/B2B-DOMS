@@ -23,6 +23,29 @@ namespace DMS.API.Controllers.PO
             _service = service;
         }
 
+        private IActionResult HandleMutationFailure(TransferObject transferObject)
+        {
+            transferObject.Status = false;
+            transferObject.MessageObject.MessageType = MessageType.Error;
+
+            if (string.Equals(_service.MessageObject?.Code, "409", StringComparison.Ordinal))
+            {
+                transferObject.MessageObject.Code = "409";
+                transferObject.MessageObject.Message = !string.IsNullOrWhiteSpace(_service.MessageObject?.Message)
+                    ? _service.MessageObject.Message
+                    : "Đơn hàng vừa được người khác cập nhật, vui lòng tải lại dữ liệu mới nhất.";
+                return StatusCode(StatusCodes.Status409Conflict, transferObject);
+            }
+
+            transferObject.GetMessage("0101", _service);
+            if (!string.IsNullOrWhiteSpace(_service.MessageObject?.Message))
+            {
+                transferObject.MessageObject.Message = _service.MessageObject.Message;
+            }
+
+            return Ok(transferObject);
+        }
+
         /// <summary>
         /// Create a new purchase order with details and initial history
         /// </summary>
@@ -97,13 +120,7 @@ namespace DMS.API.Controllers.PO
                 }
                 else
                 {
-                    transferObject.Status = false;
-                    transferObject.MessageObject.MessageType = MessageType.Error;
-                    transferObject.GetMessage("0101", _service);
-                    if (!string.IsNullOrWhiteSpace(_service.MessageObject.Message))
-                    {
-                        transferObject.MessageObject.Message = _service.MessageObject.Message;
-                    }
+                    return HandleMutationFailure(transferObject);
                 }
             }
             catch (Exception ex)
@@ -143,13 +160,7 @@ namespace DMS.API.Controllers.PO
                 }
                 else
                 {
-                    transferObject.Status = false;
-                    transferObject.MessageObject.MessageType = MessageType.Error;
-                    transferObject.GetMessage("0101", _service);
-                    if (!string.IsNullOrWhiteSpace(_service.MessageObject.Message))
-                    {
-                        transferObject.MessageObject.Message = _service.MessageObject.Message;
-                    }
+                    return HandleMutationFailure(transferObject);
                 }
             }
             catch (Exception ex)
@@ -189,13 +200,7 @@ namespace DMS.API.Controllers.PO
                 }
                 else
                 {
-                    transferObject.Status = false;
-                    transferObject.MessageObject.MessageType = MessageType.Error;
-                    transferObject.GetMessage("0101", _service);
-                    if (!string.IsNullOrWhiteSpace(_service.MessageObject.Message))
-                    {
-                        transferObject.MessageObject.Message = _service.MessageObject.Message;
-                    }
+                    return HandleMutationFailure(transferObject);
                 }
             }
             catch (Exception ex)
@@ -235,13 +240,7 @@ namespace DMS.API.Controllers.PO
                 }
                 else
                 {
-                    transferObject.Status = false;
-                    transferObject.MessageObject.MessageType = MessageType.Error;
-                    transferObject.GetMessage("0101", _service);
-                    if (!string.IsNullOrWhiteSpace(_service.MessageObject.Message))
-                    {
-                        transferObject.MessageObject.Message = _service.MessageObject.Message;
-                    }
+                    return HandleMutationFailure(transferObject);
                 }
             }
             catch (Exception ex)
@@ -281,13 +280,7 @@ namespace DMS.API.Controllers.PO
                 }
                 else
                 {
-                    transferObject.Status = false;
-                    transferObject.MessageObject.MessageType = MessageType.Error;
-                    transferObject.GetMessage("0101", _service);
-                    if (!string.IsNullOrWhiteSpace(_service.MessageObject.Message))
-                    {
-                        transferObject.MessageObject.Message = _service.MessageObject.Message;
-                    }
+                    return HandleMutationFailure(transferObject);
                 }
             }
             catch (Exception ex)

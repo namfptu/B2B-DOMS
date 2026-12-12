@@ -30,10 +30,12 @@ export interface PoHhkCreateDto {
 
 export interface PoHhkUpdateDto extends PoHhkCreateDto {
   code: string;
+  rowVersion?: string | null;
 }
 
 export interface PoHhkCancelDto {
   cancelReason: string;
+  rowVersion?: string | null;
 }
 
 export interface PoHhkApproveItemDto {
@@ -45,12 +47,14 @@ export interface PoHhkApproveItemDto {
 export interface PoHhkApproveDto {
   code: string;
   note?: string | null;
+  rowVersion?: string | null;
   items: PoHhkApproveItemDto[];
 }
 
 export interface PoHhkRejectDto {
   code: string;
   rejectReason: string;
+  rowVersion?: string | null;
 }
 
 export interface PoHhkDeliveryItemDto {
@@ -62,6 +66,7 @@ export interface PoHhkDeliveryItemDto {
 export interface PoHhkConfirmDeliveryDto {
   code: string;
   note?: string | null;
+  rowVersion?: string | null;
   items: PoHhkDeliveryItemDto[];
 }
 
@@ -93,6 +98,7 @@ export interface PoHhkDto {
   rejectDate?: string | null;
   deliveryBy?: string | null;
   deliveryNote?: string | null;
+  rowVersion?: string | null;
   isOverCreditLimit?: boolean;
   creditWarningMessage?: string | null;
   items?: PoHhkDetailItemDto[];

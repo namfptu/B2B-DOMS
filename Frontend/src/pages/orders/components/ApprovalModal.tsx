@@ -13,6 +13,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import { CheckCircleOutlined } from '@ant-design/icons';
 import { orderApi } from '@/api/order.api';
+import { isConcurrencyError } from '@/utils/apiHandler';
 import type {
   PoHhkApproveItemDto,
   PoHhkDetailItemDto,
@@ -31,6 +32,7 @@ interface ApprovalModalProps {
   order: PoHhkDto | null;
   onCancel: () => void;
   onSuccess: (updatedOrder: PoHhkDto) => void;
+  onConflict?: () => void;
 }
 
 export function ApprovalModal({
@@ -38,6 +40,7 @@ export function ApprovalModal({
   order,
   onCancel,
   onSuccess,
+  onConflict,
 }: ApprovalModalProps) {
   const [rows, setRows] = useState<ApprovalRow[]>([]);
   const [note, setNote] = useState('');
@@ -110,11 +113,15 @@ export function ApprovalModal({
       const updated = await orderApi.approve({
         code: order.code,
         note: note.trim() || undefined,
+        rowVersion: order.rowVersion,
         items: itemsPayload,
       });
       onSuccess(updated);
-    } catch {
-      // Error toast handled by apiHandler
+    } catch (err) {
+      if (isConcurrencyError(err)) {
+        onConflict?.();
+      }
+      // Error toast handled by apiHandler / axiosInstance
     } finally {
       setSubmitting(false);
     }

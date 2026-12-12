@@ -63,6 +63,8 @@ namespace DMS.BUSINESS.Dtos.PO
 
         public string? DeliveryNote { get; set; }
 
+        public byte[]? RowVersion { get; set; }
+
         public bool IsOverCreditLimit { get; set; }
 
         public string? CreditWarningMessage { get; set; }

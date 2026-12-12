@@ -1,6 +1,7 @@
 using System.Text;
 using DMS.API.AppCode.Extensions;
 using DMS.API.AppCode.Seed;
+using DMS.API.BackgroundServices;
 using DMS.API.Hubs;
 using DMS.API.Middleware;
 using DMS.BUSINESS;
@@ -152,6 +153,9 @@ builder.Services.AddCors(options => options.AddPolicy("AllowFrontend", policy =>
 
 // 9. Memory Cache
 builder.Services.AddMemoryCache();
+
+// 10. Transactional Outbox Background Worker
+builder.Services.AddHostedService<OutboxProcessorBackgroundService>();
 
 var app = builder.Build();
 

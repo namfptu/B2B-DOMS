@@ -863,6 +863,65 @@ namespace DMS.CORE.Migrations
                     b.ToTable("T_AD_SYSTEM_TRACE");
                 });
 
+            modelBuilder.Entity("DMS.CORE.Entities.AD.TblSysOutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<string>("AggregateId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("AGGREGATE_ID");
+
+                    b.Property<string>("AggregateType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("AGGREGATE_TYPE");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ERROR");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("EVENT_TYPE");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("OCCURRED_ON");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PAYLOAD");
+
+                    b.Property<DateTime?>("ProcessedOn")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("PROCESSED_ON");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int")
+                        .HasColumnName("RETRY_COUNT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("STATUS");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "OccurredOn");
+
+                    b.ToTable("T_SYS_OUTBOX_MESSAGE");
+                });
+
             modelBuilder.Entity("DMS.CORE.Entities.AD.tblAdOrganize", b =>
                 {
                     b.Property<string>("Id")
@@ -1786,6 +1845,12 @@ namespace DMS.CORE.Migrations
                     b.Property<string>("Representative")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("REPRESENTATIVE");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ROW_VERSION");
 
                     b.Property<string>("Status")
                         .HasColumnType("nvarchar(max)")
