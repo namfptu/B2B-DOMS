@@ -220,7 +220,8 @@ namespace DMS.BUSINESS.Services.AD
             }
             foreach (var right in lstAllRight)
             {
-                var node = new RightDto() { Id = right.Id, Name = right.Name, PId = right.PId };
+                var pId = string.IsNullOrWhiteSpace(right.PId) ? "R" : right.PId;
+                var node = new RightDto() { Id = right.Id, Name = right.Name, PId = pId };
                 if (lstRightOutGroup.Where(x => x.IsAdded.HasValue && x.IsAdded.Value).Select(x => x.RightId).Contains(right.Id))
                 {
                     node.IsChecked = true;
@@ -235,7 +236,7 @@ namespace DMS.BUSINESS.Services.AD
             var nodeDict = lstNode.ToDictionary(n => n.Id);
             foreach (var item in lstNode)
             {
-                if (item.PId == "-R" || !nodeDict.TryGetValue(item.PId, out RightDto parentNode))
+                if (item.PId == "-R" || string.IsNullOrEmpty(item.PId) || !nodeDict.TryGetValue(item.PId, out RightDto parentNode))
                 {
                     continue;
                 }
