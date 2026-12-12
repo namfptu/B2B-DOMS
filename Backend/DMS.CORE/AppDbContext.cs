@@ -57,6 +57,13 @@ namespace DMS.CORE
             // Composite key for PO detail: (HEADER_CODE, MATERIAL_CODE)
             modelBuilder.Entity<TblPoHhkDetail>()
                 .HasKey(d => new { d.HeaderCode, d.MaterialCode });
+
+            modelBuilder.Entity<TblPoHhk>()
+                .Property(p => p.RowVersion)
+                .IsRowVersion();
+
+            modelBuilder.Entity<TblSysOutboxMessage>()
+                .HasIndex(o => new { o.Status, o.OccurredOn });
         }
 
         public Func<DateTime> TimestampProvider { get; set; } = ()
@@ -145,6 +152,7 @@ namespace DMS.CORE
         public DbSet<TblAdSystemTrace> TblAdSystemTrace { get; set; }
         public DbSet<tblAdOrganize> tblAdOrganize { get; set; }
         public DbSet<TblAdAccountCustomer> TblAdAccountCustomer { get; set; }
+        public DbSet<TblSysOutboxMessage> TblSysOutboxMessage { get; set; }
         #endregion
 
         #region Master Data

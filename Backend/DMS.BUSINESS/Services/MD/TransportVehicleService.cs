@@ -24,11 +24,8 @@ namespace DMS.BUSINESS.Services.MD
         Task<IList<TransportVehicleDto>> GetAll(BaseMdFilter filter);
         Task<TransportVehicleCreateUpdateDto> AddCustom(TransportVehicleCreateUpdateDto data);
         Task UpdateCustom(TransportVehicleCreateUpdateDto data);
-
+        Task<(bool IsValid, string Message, decimal MaxPayload)> ValidatePayload(string vehicleCode, decimal totalWeight);
         Task<IList<TransportVehicleDto>> ImportExcel(IFormFile file);
-
-
-
     }
     public class TransportVehicleService(AppDbContext dbContext, IMapper mapper) : GenericService<TblMdTransportVehicle, TransportVehicleDto>(dbContext, mapper), ITransportVehicleService
     {
@@ -39,17 +36,22 @@ namespace DMS.BUSINESS.Services.MD
                 var query = _dbContext.TblMdTransportVehicle.Include(p => p.TransportType).AsQueryable();
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.Code.ToString().Contains(filter.KeyWord) || x.Name.Contains(filter.KeyWord));
+                    var kw = filter.KeyWord.Trim();
+                    query = query.Where(x =>
+                        x.Code.Contains(kw) ||
+                        x.Name.Contains(kw) ||
+                        (x.DriverName != null && x.DriverName.Contains(kw)) ||
+                        (x.DriverPhone != null && x.DriverPhone.Contains(kw)) ||
+                        (x.DriverIdCard != null && x.DriverIdCard.Contains(kw)) ||
+                        (x.Driver != null && x.Driver.Contains(kw)));
                 }
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
                 query = query.OrderByDescending(x => x.CreateDate);
-                var projectedQuery = query.ProjectTo<TransportVehicleDto>(_mapper.ConfigurationProvider);
 
                 return await Paging(query, filter);
-
             }
             catch (Exception ex)
             {
@@ -216,20 +218,36 @@ namespace DMS.BUSINESS.Services.MD
             try
             {
                 data.Id = Guid.NewGuid().ToString();
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+                data.Type = data.Type?.Trim() ?? string.Empty;
+                data.DriverName = data.DriverName?.Trim();
+                data.DriverPhone = data.DriverPhone?.Trim();
+                data.DriverIdCard = data.DriverIdCard?.Trim();
+                data.Driver = string.IsNullOrWhiteSpace(data.Driver) ? data.DriverName : data.Driver.Trim();
 
                 if (string.IsNullOrWhiteSpace(data.Code) ||
                     string.IsNullOrWhiteSpace(data.Name) ||
                     string.IsNullOrWhiteSpace(data.Type))
-                    throw new ArgumentException("Không được để trống thông tin");
+                    throw new ArgumentException("Không được để trống mã xe, tên xe hoặc loại phương tiện");
+
+                if (data.MaxPayload <= 0)
+                    throw new ArgumentException("Tải trọng tối đa (MaxPayload) phải lớn hơn 0");
+
+                bool typeExists = await _dbContext.TblMdTransportType.AnyAsync(x => x.Code == data.Type);
+                if (!typeExists)
+                    throw new ArgumentException($"Loại phương tiện '{data.Type}' không tồn tại");
 
                 bool exists = await _dbContext.TblMdTransportVehicle.AnyAsync(x => x.Code == data.Code);
                 if (exists)
-                    throw new Exception("Mã code đã tồn tại");
+                    throw new Exception("Mã/Biển số phương tiện đã tồn tại");
 
                 var entity = _mapper.Map<TblMdTransportVehicle>(data);
+                entity.IsActive ??= true;
                 await _dbContext.TblMdTransportVehicle.AddAsync(entity);
                 await _dbContext.SaveChangesAsync();
 
+                Status = true;
                 return _mapper.Map<TransportVehicleCreateUpdateDto>(entity);
             }
             catch (Exception ex)
@@ -244,19 +262,81 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(data.Id))
+                    throw new ArgumentException("Id không được để trống");
+
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+                data.Type = data.Type?.Trim() ?? string.Empty;
+                data.DriverName = data.DriverName?.Trim();
+                data.DriverPhone = data.DriverPhone?.Trim();
+                data.DriverIdCard = data.DriverIdCard?.Trim();
+                data.Driver = string.IsNullOrWhiteSpace(data.Driver) ? data.DriverName : data.Driver.Trim();
+
+                if (string.IsNullOrWhiteSpace(data.Code) ||
+                    string.IsNullOrWhiteSpace(data.Name) ||
+                    string.IsNullOrWhiteSpace(data.Type))
+                    throw new ArgumentException("Không được để trống mã xe, tên xe hoặc loại phương tiện");
+
+                if (data.MaxPayload <= 0)
+                    throw new ArgumentException("Tải trọng tối đa (MaxPayload) phải lớn hơn 0");
+
+                bool typeExists = await _dbContext.TblMdTransportType.AnyAsync(x => x.Code == data.Type);
+                if (!typeExists)
+                    throw new ArgumentException($"Loại phương tiện '{data.Type}' không tồn tại");
+
                 var entity = await _dbContext.TblMdTransportVehicle.FirstOrDefaultAsync(x => x.Id == data.Id);
                 if (entity == null)
                     throw new Exception("Không tìm thấy bản ghi cần cập nhật");
 
+                bool duplicateCode = await _dbContext.TblMdTransportVehicle
+                    .AnyAsync(x => x.Code == data.Code && x.Id != data.Id);
+                if (duplicateCode)
+                    throw new Exception("Mã/Biển số phương tiện đã tồn tại");
+
                 _mapper.Map(data, entity);
                 _dbContext.TblMdTransportVehicle.Update(entity);
                 await _dbContext.SaveChangesAsync();
+                Status = true;
             }
             catch (Exception ex)
             {
                 Status = false;
                 Exception = ex;
             }
+        }
+
+        public async Task<(bool IsValid, string Message, decimal MaxPayload)> ValidatePayload(string vehicleCode, decimal totalWeight)
+        {
+            if (string.IsNullOrWhiteSpace(vehicleCode))
+                return (false, "Chưa chọn phương tiện vận tải.", 0m);
+
+            if (totalWeight <= 0)
+                return (true, "Hợp lệ.", 0m);
+
+            var vehicle = await _dbContext.TblMdTransportVehicle
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Code == vehicleCode || x.Id == vehicleCode);
+
+            if (vehicle == null)
+                return (false, $"Không tìm thấy phương tiện '{vehicleCode}'.", 0m);
+
+            if (vehicle.IsActive == false)
+                return (false, $"Phương tiện '{vehicle.Code}' hiện đang ngưng hoạt động.", vehicle.MaxPayload);
+
+            if (vehicle.MaxPayload <= 0)
+                return (false, $"Phương tiện '{vehicle.Code}' chưa được cấu hình tải trọng tối đa.", 0m);
+
+            if (totalWeight > vehicle.MaxPayload)
+            {
+                return (
+                    false,
+                    $"Tổng khối lượng ({totalWeight:N2} tấn) vượt quá tải trọng tối đa của xe {vehicle.Code} ({vehicle.MaxPayload:N2} tấn).",
+                    vehicle.MaxPayload
+                );
+            }
+
+            return (true, "Tải trọng hợp lệ.", vehicle.MaxPayload);
         }
         //public override async Task<TransportVehicleDto> Add(IDto data)
         //{

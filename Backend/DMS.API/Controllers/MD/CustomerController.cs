@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -18,12 +19,11 @@ namespace DMS.API.Controllers.MD
         public readonly ICustomerService _service = service;
 
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R2.1.1")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.Search(filter);
-            var data = result.Data as List<CustomerDto>;
 
             if (_service.Status)
             {
@@ -38,7 +38,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R2.1.1")]
+        [CustomAuthorize(Right = $"{Rights.MDM.View},{Rights.PO.Create},{Rights.PO.Update}")]
         public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
         {
             var transferObject = new TransferObject();
@@ -56,7 +56,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R2.1.2")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Create([FromBody] CustomerDto data)
         {
@@ -78,7 +78,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R2.1.3")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Update([FromBody] CustomerDto data)
         {
@@ -99,6 +99,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();
@@ -118,7 +119,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("ImportExcel")]
-        [CustomAuthorize(Right = "R2.1.4")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> ImportExcel( IFormFile file)
         {
@@ -159,6 +160,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetByCustomerCode/{customerCode}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> GetByCustomerCode([FromRoute] string customerCode)
         {
             var transferObject = new TransferObject();

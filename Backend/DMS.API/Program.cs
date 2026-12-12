@@ -1,6 +1,7 @@
 using System.Text;
 using DMS.API.AppCode.Extensions;
 using DMS.API.AppCode.Seed;
+using DMS.API.BackgroundServices;
 using DMS.API.Hubs;
 using DMS.API.Middleware;
 using DMS.BUSINESS;
@@ -38,8 +39,8 @@ builder.Services.AddSwaggerGen(options =>
     options.SwaggerDoc("V1", new OpenApiInfo
     {
         Version = "V1",
-        Title = "SMO-HHK WebAPI",
-        Description = "SMO Enterprise System API"
+        Title = "B2B-DOMS WebAPI",
+        Description = "B2B-DOMS API"
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -151,6 +152,9 @@ builder.Services.AddCors(options => options.AddPolicy("AllowFrontend", policy =>
 // 9. Memory Cache
 builder.Services.AddMemoryCache();
 
+// 10. Transactional Outbox Background Worker
+builder.Services.AddHostedService<OutboxProcessorBackgroundService>();
+
 var app = builder.Build();
 
 // Middleware pipeline (thứ tự quan trọng)
@@ -160,7 +164,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/V1/swagger.json", "SMO-HHK WebAPI V1");
+        options.SwaggerEndpoint("/swagger/V1/swagger.json", "B2B-DOMS WebAPI V1");
     });
 }
 

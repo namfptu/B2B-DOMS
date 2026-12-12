@@ -24,6 +24,8 @@ namespace DMS.BUSINESS.Dtos.MD
         public string? Email { get; set; }
         public string? Phone { get; set; }
         public bool? IsSendOnlyReject { get; set; }
+        public decimal CreditLimit { get; set; } = 0;
+        public decimal CurrentDebt { get; set; } = 0;
         
 
 

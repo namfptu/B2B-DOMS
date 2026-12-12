@@ -1,4 +1,5 @@
-﻿using Common;
+using DMS.COMMON.Constants;
+using Common;
 using DMS.API.AppCode.Attribute;
 using DMS.API.AppCode.Enum;
 using DMS.API.AppCode.Extensions;
@@ -20,9 +21,8 @@ namespace DMS.API.Controllers.MD
         public readonly IUnLoadPointService _service = service;
 
         [HttpGet("Search")]
-        [CustomAuthorize(Right = "R2.6.1")]
-
-        public async Task<IActionResult> Search([FromQuery] BaseFilter filter)
+        [CustomAuthorize(Right = Rights.MDM.View)]
+        public async Task<IActionResult> Search([FromQuery] UnLoadPointFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.Search(filter);
@@ -40,9 +40,8 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpGet("GetAll")]
-        [CustomAuthorize(Right = "R2.6.1")]
-
-        public async Task<IActionResult> GetAll([FromQuery] BaseMdFilter filter)
+        [CustomAuthorize(Right = $"{Rights.MDM.View},{Rights.PO.Create},{Rights.PO.Update}")]
+        public async Task<IActionResult> GetAll([FromQuery] UnLoadPointMdFilter filter)
         {
             var transferObject = new TransferObject();
             var result = await _service.GetAll(filter);
@@ -59,7 +58,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("Insert")]
-        [CustomAuthorize(Right = "R2.6.2")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Insert([FromBody] UnLoadPointCreateUpdateDto data)
         {
@@ -80,7 +79,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpPost("ImportExcel")]
-        [CustomAuthorize(Right = "R2.6.4")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
@@ -123,7 +122,7 @@ namespace DMS.API.Controllers.MD
         }
 
         [HttpPut("Update")]
-        [CustomAuthorize(Right = "R2.6.3")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
 
         public async Task<IActionResult> Update([FromBody] UnLoadPointCreateUpdateDto data)
         {
@@ -144,6 +143,7 @@ namespace DMS.API.Controllers.MD
             return Ok(transferObject);
         }
         [HttpDelete("Delete/{id}")]
+        [CustomAuthorize(Right = Rights.MDM.View)]
         public async Task<IActionResult> Delete([FromRoute] string id)
         {
             var transferObject = new TransferObject();

@@ -13,7 +13,7 @@ namespace DMS.BUSINESS.Dtos.MD
     public class UnLoadPointDto : BaseMdDto, IMapFrom, IDto
     {
         [Key]
-        public string Id { get; set; }
+        public string? Id { get; set; }
         
         [Required]
         public string CustomerId { get; set; }
@@ -35,7 +35,7 @@ namespace DMS.BUSINESS.Dtos.MD
     public class UnLoadPointCreateUpdateDto : BaseMdDto, IMapFrom, IDto
     {
         [Key]
-        public string Id { get; set; }
+        public string? Id { get; set; }
 
         [Required]
         public string CustomerId { get; set; }

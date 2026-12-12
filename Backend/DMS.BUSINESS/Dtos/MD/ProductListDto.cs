@@ -10,7 +10,7 @@ namespace DMS.BUSINESS.Dtos.MD
     public class ProductListDto : BaseMdDto, IMapFrom, IDto
     {
         [Key]
-        public string Id { get; set; }
+        public string? Id { get; set; }
         [Required]
         public string Code { get; set; }
         [Required]
@@ -37,7 +37,7 @@ namespace DMS.BUSINESS.Dtos.MD
     public class ProductListCreateUpdateDto : BaseMdDto, IMapFrom, IDto
     {
         [Key]
-        public string Id { get; set; }
+        public string? Id { get; set; }
         [Required]
         public string Code { get; set; }
         [Required]

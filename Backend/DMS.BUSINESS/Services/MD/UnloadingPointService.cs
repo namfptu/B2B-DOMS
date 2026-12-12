@@ -20,34 +20,67 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace DMS.BUSINESS.Services.MD
 {
+    public class UnLoadPointFilter : BaseFilter
+    {
+        public string? CustomerId { get; set; }
+    }
+
+    public class UnLoadPointMdFilter : BaseMdFilter
+    {
+        public string? CustomerId { get; set; }
+    }
+
     public interface IUnLoadPointService : IGenericService<TblMdUnLoadPoint, UnLoadPointDto>
     {
-        Task<IList<UnLoadPointDto>> GetAll(BaseMdFilter filter);
+        Task<PagedResponseDto> Search(UnLoadPointFilter filter);
+        Task<IList<UnLoadPointDto>> GetAll(UnLoadPointMdFilter filter);
 
         Task<List<UnLoadPointDto>> ImportExcel(IFormFile file);
         Task<UnLoadPointCreateUpdateDto> AddCustom(UnLoadPointCreateUpdateDto data);
-        Task UpdateCustom(UnLoadPointCreateUpdateDto data);        //Task CreateInfo(UnLoadPointDto data);
+        Task UpdateCustom(UnLoadPointCreateUpdateDto data);
         Task DeleteInfo(string id);
     }
     public class UnLoadPointService(AppDbContext dbContext, IMapper mapper) : GenericService<TblMdUnLoadPoint, UnLoadPointDto>(dbContext, mapper), IUnLoadPointService
     {
         public override async Task<PagedResponseDto> Search(BaseFilter filter)
         {
+            return await Search(new UnLoadPointFilter
+            {
+                CurrentPage = filter.CurrentPage,
+                PageSize = filter.PageSize,
+                KeyWord = filter.KeyWord,
+                IsActive = filter.IsActive,
+                SortColumn = filter.SortColumn,
+                IsDescending = filter.IsDescending,
+                Fields = filter.Fields,
+            });
+        }
+
+        public async Task<PagedResponseDto> Search(UnLoadPointFilter filter)
+        {
             try
             {
                 var query = _dbContext.TblMdUnLoadPoint.Include(p => p.Customer).AsQueryable();
                 if (!string.IsNullOrWhiteSpace(filter.KeyWord))
                 {
-                    query = query.Where(x => x.Code.ToString().Contains(filter.KeyWord) || x.Name.Contains(filter.KeyWord));
+                    var kw = filter.KeyWord.Trim();
+                    query = query.Where(x =>
+                        x.Code.Contains(kw) ||
+                        x.Name.Contains(kw) ||
+                        x.CustomerId.Contains(kw) ||
+                        (x.Customer != null && (x.Customer.FullName.Contains(kw) || x.Customer.ShortName.Contains(kw))));
+                }
+                if (!string.IsNullOrWhiteSpace(filter.CustomerId))
+                {
+                    var customerCode = filter.CustomerId.Trim();
+                    query = query.Where(x => x.CustomerId == customerCode);
                 }
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
                 query = query.OrderByDescending(x => x.CreateDate);
-                var projectedQuery = query.ProjectTo<UnLoadPointDto>(_mapper.ConfigurationProvider);
                 return await Paging(query, filter);
-
             }
             catch (Exception ex)
             {
@@ -58,11 +91,16 @@ namespace DMS.BUSINESS.Services.MD
         }
 
 
-        public async Task<IList<UnLoadPointDto>> GetAll(BaseMdFilter filter)
+        public async Task<IList<UnLoadPointDto>> GetAll(UnLoadPointMdFilter filter)
         {
             try
             {
                 var query = _dbContext.TblMdUnLoadPoint.Include(p => p.Customer).AsQueryable();
+                if (!string.IsNullOrWhiteSpace(filter.CustomerId))
+                {
+                    var customerCode = filter.CustomerId.Trim();
+                    query = query.Where(x => x.CustomerId == customerCode);
+                }
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
@@ -183,16 +221,27 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                if (data == null)
+                    throw new ArgumentException("Dữ liệu không hợp lệ");
+
                 data.Id = Guid.NewGuid().ToString();
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+                data.CustomerId = data.CustomerId?.Trim() ?? string.Empty;
+                data.IsActive ??= true;
 
                 if (string.IsNullOrWhiteSpace(data.Code) ||
-                    string.IsNullOrWhiteSpace(data.Name)
-                    )
-                    throw new ArgumentException("Không được để trống thông tin");
+                    string.IsNullOrWhiteSpace(data.Name) ||
+                    string.IsNullOrWhiteSpace(data.CustomerId))
+                    throw new ArgumentException("Vui lòng nhập đầy đủ mã, tên điểm dỡ hàng và khách hàng");
+
+                bool customerExists = await _dbContext.TblMdCustomer.AnyAsync(c => c.CustomerCode == data.CustomerId);
+                if (!customerExists)
+                    throw new Exception($"Không tìm thấy khách hàng '{data.CustomerId}'");
 
                 bool exists = await _dbContext.TblMdUnLoadPoint.AnyAsync(x => x.Code == data.Code);
                 if (exists)
-                    throw new Exception("Mã code đã tồn tại");
+                    throw new Exception($"Mã điểm dỡ hàng '{data.Code}' đã tồn tại");
 
                 var entity = _mapper.Map<TblMdUnLoadPoint>(data);
                 await _dbContext.TblMdUnLoadPoint.AddAsync(entity);
@@ -212,9 +261,29 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                if (data == null || string.IsNullOrWhiteSpace(data.Id))
+                    throw new ArgumentException("Không tìm thấy Id điểm dỡ hàng cần cập nhật");
+
+                data.Code = data.Code?.Trim() ?? string.Empty;
+                data.Name = data.Name?.Trim() ?? string.Empty;
+                data.CustomerId = data.CustomerId?.Trim() ?? string.Empty;
+
+                if (string.IsNullOrWhiteSpace(data.Code) ||
+                    string.IsNullOrWhiteSpace(data.Name) ||
+                    string.IsNullOrWhiteSpace(data.CustomerId))
+                    throw new ArgumentException("Vui lòng nhập đầy đủ mã, tên điểm dỡ hàng và khách hàng");
+
                 var entity = await _dbContext.TblMdUnLoadPoint.FirstOrDefaultAsync(x => x.ID == data.Id);
                 if (entity == null)
                     throw new Exception("Không tìm thấy bản ghi cần cập nhật");
+
+                bool customerExists = await _dbContext.TblMdCustomer.AnyAsync(c => c.CustomerCode == data.CustomerId);
+                if (!customerExists)
+                    throw new Exception($"Không tìm thấy khách hàng '{data.CustomerId}'");
+
+                bool exists = await _dbContext.TblMdUnLoadPoint.AnyAsync(x => x.Code == data.Code && x.ID != data.Id);
+                if (exists)
+                    throw new Exception($"Mã điểm dỡ hàng '{data.Code}' đã tồn tại");
 
                 _mapper.Map(data, entity);
                 _dbContext.TblMdUnLoadPoint.Update(entity);

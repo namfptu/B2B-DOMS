@@ -863,6 +863,65 @@ namespace DMS.CORE.Migrations
                     b.ToTable("T_AD_SYSTEM_TRACE");
                 });
 
+            modelBuilder.Entity("DMS.CORE.Entities.AD.TblSysOutboxMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID");
+
+                    b.Property<string>("AggregateId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("AGGREGATE_ID");
+
+                    b.Property<string>("AggregateType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("AGGREGATE_TYPE");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("ERROR");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("EVENT_TYPE");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("OCCURRED_ON");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PAYLOAD");
+
+                    b.Property<DateTime?>("ProcessedOn")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("PROCESSED_ON");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int")
+                        .HasColumnName("RETRY_COUNT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("STATUS");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status", "OccurredOn");
+
+                    b.ToTable("T_SYS_OUTBOX_MESSAGE");
+                });
+
             modelBuilder.Entity("DMS.CORE.Entities.AD.tblAdOrganize", b =>
                 {
                     b.Property<string>("Id")
@@ -1006,6 +1065,14 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("CREATE_DATE");
 
+                    b.Property<decimal>("CreditLimit")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("CREDIT_LIMIT");
+
+                    b.Property<decimal>("CurrentDebt")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("CURRENT_DEBT");
+
                     b.Property<string>("CustomerCode")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)")
@@ -1100,7 +1167,6 @@ namespace DMS.CORE.Migrations
                         .HasColumnName("ID");
 
                     b.Property<string>("Capacity")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("CAPACITY");
 
@@ -1118,13 +1184,31 @@ namespace DMS.CORE.Migrations
                         .HasColumnName("CREATE_DATE");
 
                     b.Property<string>("Driver")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("DRIVER");
+
+                    b.Property<string>("DriverIdCard")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("DRIVER_ID_CARD");
+
+                    b.Property<string>("DriverName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("DRIVER_NAME");
+
+                    b.Property<string>("DriverPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("DRIVER_PHONE");
 
                     b.Property<bool?>("IsActive")
                         .HasColumnType("bit")
                         .HasColumnName("IS_ACTIVE");
+
+                    b.Property<decimal>("MaxPayload")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("MAX_PAYLOAD");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1674,6 +1758,26 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("CODE");
 
+                    b.Property<string>("ApproveBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("APPROVE_BY");
+
+                    b.Property<DateTime?>("ApproveDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("APPROVE_DATE");
+
+                    b.Property<string>("CancelBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_BY");
+
+                    b.Property<DateTime?>("CancelDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CANCEL_DATE");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("CANCEL_REASON");
+
                     b.Property<string>("CreateBy")
                         .HasColumnType("VARCHAR(50)")
                         .HasColumnName("CREATE_BY");
@@ -1690,9 +1794,17 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("CUSTOMER_NAME");
 
+                    b.Property<string>("DeliveryBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("DELIVERY_BY");
+
                     b.Property<DateTime?>("DeliveryDate")
                         .HasColumnType("datetime2")
                         .HasColumnName("DELIVERY_DATE");
+
+                    b.Property<string>("DeliveryNote")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("DELIVERY_NOTE");
 
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)")
@@ -1718,9 +1830,27 @@ namespace DMS.CORE.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("RECEIPT_DATE");
 
+                    b.Property<string>("RejectBy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_BY");
+
+                    b.Property<DateTime?>("RejectDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("REJECT_DATE");
+
+                    b.Property<string>("RejectReason")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("REJECT_REASON");
+
                     b.Property<string>("Representative")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("REPRESENTATIVE");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ROW_VERSION");
 
                     b.Property<string>("Status")
                         .HasColumnType("nvarchar(max)")

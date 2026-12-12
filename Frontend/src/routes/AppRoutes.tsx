@@ -3,7 +3,16 @@ import MainLayout from '@/components/layouts/MainLayout';
 import LoginPage from '@/pages/auth/LoginPage';
 import ComingSoonPage from '@/pages/common/ComingSoonPage';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
+import CustomerListPage from '@/pages/master-data/CustomerListPage';
+import ProductListPage from '@/pages/master-data/ProductListPage';
+import StorageListPage from '@/pages/master-data/StorageListPage';
+import VehicleListPage from '@/pages/logistics/VehicleListPage';
+import OrderCreatePage from '@/pages/orders/OrderCreatePage';
+import OrderDetailPage from '@/pages/orders/OrderDetailPage';
+import OrderEditPage from '@/pages/orders/OrderEditPage';
+import OrderListPage from '@/pages/orders/OrderListPage';
 import ProtectedRoute from '@/routes/ProtectedRoute';
+import { PERMISSIONS } from '@/constants/permissions';
 
 export function AppRoutes() {
   return (
@@ -22,29 +31,39 @@ export function AppRoutes() {
         <Route
           path="/orders"
           element={
-            <ProtectedRoute requiredRight="R.PO.VIEW">
-              <ComingSoonPage
-                title="Danh sách đơn hàng"
-                moduleCode="ORD-01 / ORD-02"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.VIEW}>
+              <OrderListPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/orders/create"
           element={
-            <ProtectedRoute requiredRight="R.PO.CREATE">
-              <ComingSoonPage
-                title="Tạo đơn hàng mới"
-                moduleCode="ORD-01"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.CREATE}>
+              <OrderCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/edit/:code"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.UPDATE}>
+              <OrderEditPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:code"
+          element={
+            <ProtectedRoute requiredRight={PERMISSIONS.PO.VIEW}>
+              <OrderDetailPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/returns"
           element={
-            <ProtectedRoute requiredRight="R.PO.VIEW">
+            <ProtectedRoute requiredRight={PERMISSIONS.RTN.VIEW}>
               <ComingSoonPage
                 title="Quản lý phiếu trả hàng"
                 moduleCode="RTN-01"
@@ -55,7 +74,7 @@ export function AppRoutes() {
         <Route
           path="/inventory"
           element={
-            <ProtectedRoute requiredRight="R.INV.VIEW">
+            <ProtectedRoute requiredRight={PERMISSIONS.INV.VIEW}>
               <ComingSoonPage
                 title="Giám sát tồn kho & giữ hàng"
                 moduleCode="INV-01"
@@ -66,51 +85,39 @@ export function AppRoutes() {
         <Route
           path="/vehicles"
           element={
-            <ProtectedRoute requiredRight="R.MDM.VIEW">
-              <ComingSoonPage
-                title="Quản lý đội xe & vận tải"
-                moduleCode="LOG-01"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
+              <VehicleListPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/master-data/customers"
           element={
-            <ProtectedRoute requiredRight="R.MDM.VIEW">
-              <ComingSoonPage
-                title="Khách hàng & Công nợ B2B"
-                moduleCode="MDM-01"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
+              <CustomerListPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/master-data/products"
           element={
-            <ProtectedRoute requiredRight="R.MDM.VIEW">
-              <ComingSoonPage
-                title="Hàng hóa & Đơn vị tính"
-                moduleCode="MDM-02"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
+              <ProductListPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/master-data/storages"
           element={
-            <ProtectedRoute requiredRight="R.MDM.VIEW">
-              <ComingSoonPage
-                title="Kho bãi & Điểm giao nhận"
-                moduleCode="MDM-03"
-              />
+            <ProtectedRoute requiredRight={PERMISSIONS.MDM.VIEW}>
+              <StorageListPage />
             </ProtectedRoute>
           }
         />
         <Route
           path="/system/accounts"
           element={
-            <ProtectedRoute requiredRight="R.IAM.ADMIN">
+            <ProtectedRoute requiredRight={PERMISSIONS.IAM.ACCOUNT_VIEW}>
               <ComingSoonPage
                 title="Tài khoản & Phân quyền"
                 moduleCode="IAM-02"
@@ -121,7 +128,7 @@ export function AppRoutes() {
         <Route
           path="/system/logs"
           element={
-            <ProtectedRoute requiredRight="R.IAM.ADMIN">
+            <ProtectedRoute requiredRight={PERMISSIONS.SYS.LOG_VIEW}>
               <ComingSoonPage
                 title="Nhật ký thao tác hệ thống"
                 moduleCode="SYS-01"

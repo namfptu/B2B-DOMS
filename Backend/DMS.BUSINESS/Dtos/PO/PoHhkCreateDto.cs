@@ -67,7 +67,13 @@ namespace DMS.BUSINESS.Dtos.PO
         [Required]
         public decimal Quantity { get; set; }
 
+        public decimal? ApproveQuantity { get; set; }
+
+        public decimal? RealQuantity { get; set; }
+
         [Required]
         public string UnitCode { get; set; }
+
+        public decimal? UnitPrice { get; set; }
     }
 }

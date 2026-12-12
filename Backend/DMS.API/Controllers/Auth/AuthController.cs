@@ -28,7 +28,10 @@ namespace DMS.API.Controllers.Auth
             {
                 transferObject.Status = false;
                 transferObject.MessageObject.MessageType = MessageType.Error;
-                transferObject.GetMessage("1000", _service);
+                var msgCode = string.IsNullOrWhiteSpace(_service.MessageObject.Code)
+                    ? "1000"
+                    : _service.MessageObject.Code;
+                transferObject.GetMessage(msgCode, _service);
             }
             return Ok(transferObject);
         }

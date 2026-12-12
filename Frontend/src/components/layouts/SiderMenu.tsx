@@ -81,7 +81,7 @@ export function SiderMenu({ collapsed }: SiderMenuProps) {
         >
           <TruckOutlined />
         </div>
-        {!collapsed && <span>SMO-DOMS</span>}
+        {!collapsed && <span>B2B-DOMS</span>}
       </div>
 
       <Menu

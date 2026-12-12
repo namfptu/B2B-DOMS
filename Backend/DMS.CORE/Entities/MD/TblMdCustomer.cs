@@ -43,7 +43,14 @@ namespace DMS.CORE.Entities.MD.Attributes
         [Column("IS_SEND_ONLY_REJECT")]
 
         public bool? IsSendOnlyReject { get; set; }
-      
+
+        [Column("CREDIT_LIMIT", TypeName = "decimal(18,2)")]
+        [ExcelColumn("Hạn mức tín dụng")]
+        public decimal CreditLimit { get; set; } = 0;
+
+        [Column("CURRENT_DEBT", TypeName = "decimal(18,2)")]
+        [ExcelColumn("Công nợ hiện tại")]
+        public decimal CurrentDebt { get; set; } = 0;
 
     }
 
