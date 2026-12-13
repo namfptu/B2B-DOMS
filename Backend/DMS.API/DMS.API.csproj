@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
     <ProjectReference Include="..\DMS.BUSINESS\DMS.BUSINESS.csproj" />
@@ -21,6 +21,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>CS8602,CS8603,CS8604</NoWarn>
+    <UserSecretsId>23db60ec-98cf-4439-9289-ecd65d074f85</UserSecretsId>
   </PropertyGroup>
 
 </Project>
