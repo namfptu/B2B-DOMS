@@ -267,10 +267,57 @@ export function AiOrderParseModal({
                     )}
                 </Space>
               </Descriptions.Item>
+              <Descriptions.Item label="Điểm dỡ hàng">
+                <Space wrap>
+                  {result.unloadPointCode ? (
+                    <Text strong>
+                      {result.unloadPointCode} - {result.unloadPointName}
+                    </Text>
+                  ) : (
+                    <Text type="secondary">
+                      {result.rawUnloadPointName || 'Chưa đề cập'}
+                    </Text>
+                  )}
+                  {result.rawUnloadPointName &&
+                    renderConfidenceTag(
+                      result.unloadPointConfidence,
+                      Boolean(result.unloadPointCode),
+                    )}
+                </Space>
+              </Descriptions.Item>
+              <Descriptions.Item label="Phương tiện vận tải">
+                <Space wrap>
+                  {result.vehicleCode ? (
+                    <Text strong>
+                      {result.vehicleCode} - {result.vehicleName}
+                    </Text>
+                  ) : (
+                    <Text type="secondary">
+                      {result.rawVehicleName || 'Chưa đề cập'}
+                    </Text>
+                  )}
+                  {result.rawVehicleName &&
+                    renderConfidenceTag(
+                      result.vehicleConfidence,
+                      Boolean(result.vehicleCode),
+                    )}
+                </Space>
+              </Descriptions.Item>
               <Descriptions.Item label="Ngày giao dự kiến">
                 {result.deliveryDate || <Text type="secondary">Mặc định ngày mai</Text>}
               </Descriptions.Item>
-              <Descriptions.Item label="Ghi chú">
+              <Descriptions.Item label="Người nhận / SĐT">
+                {result.representative || result.phone ? (
+                  <Text>
+                    {[result.representative, result.phone]
+                      .filter(Boolean)
+                      .join(' - ')}
+                  </Text>
+                ) : (
+                  <Text type="secondary">--</Text>
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Ghi chú" span={2}>
                 {result.note || <Text type="secondary">--</Text>}
               </Descriptions.Item>
             </Descriptions>

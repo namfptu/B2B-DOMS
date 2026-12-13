@@ -222,10 +222,12 @@ export function OrderCreatePage() {
       );
       if (matchedCustomer) {
         nextFields.customerCode = matchedCustomer.customerCode;
-        nextFields.unloadPointCode = undefined;
-        nextFields.phone = matchedCustomer.phone ?? '';
+        nextFields.unloadPointCode = parsed.unloadPointCode ?? undefined;
+        nextFields.phone = parsed.phone || matchedCustomer.phone || '';
         nextFields.email = matchedCustomer.email ?? '';
       }
+    } else if (parsed.phone) {
+      nextFields.phone = parsed.phone;
     }
 
     if (parsed.storageCode) {
@@ -235,6 +237,19 @@ export function OrderCreatePage() {
       if (matchedStorage) {
         nextFields.storageCode = matchedStorage.code;
       }
+    }
+
+    if (parsed.vehicleCode) {
+      const matchedVehicle = vehicles.find(
+        (v) => v.code === parsed.vehicleCode,
+      );
+      if (matchedVehicle) {
+        nextFields.vehicleCode = matchedVehicle.code;
+      }
+    }
+
+    if (parsed.representative) {
+      nextFields.representative = parsed.representative;
     }
 
     if (parsed.deliveryDate) {

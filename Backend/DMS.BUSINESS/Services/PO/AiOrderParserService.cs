@@ -28,6 +28,8 @@ namespace DMS.BUSINESS.Services.PO
         private readonly ICustomerService _customerService;
         private readonly IStorageService _storageService;
         private readonly IProductListService _productListService;
+        private readonly IUnLoadPointService _unLoadPointService;
+        private readonly ITransportVehicleService _transportVehicleService;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -44,7 +46,9 @@ namespace DMS.BUSINESS.Services.PO
             ILogger<AiOrderParserService> logger,
             ICustomerService customerService,
             IStorageService storageService,
-            IProductListService productListService)
+            IProductListService productListService,
+            IUnLoadPointService unLoadPointService,
+            ITransportVehicleService transportVehicleService)
         {
             _httpClientFactory = httpClientFactory;
             _configuration = configuration;
@@ -52,6 +56,8 @@ namespace DMS.BUSINESS.Services.PO
             _customerService = customerService;
             _storageService = storageService;
             _productListService = productListService;
+            _unLoadPointService = unLoadPointService;
+            _transportVehicleService = transportVehicleService;
         }
 
         public async Task<ParsedOrderResultDto?> ParseOrderTextAsync(string rawText, CancellationToken cancellationToken = default)
@@ -121,12 +127,16 @@ namespace DMS.BUSINESS.Services.PO
 
             var today = DateTime.Now.ToString("yyyy-MM-dd");
             var systemPrompt =
-                $"Bạn là trợ lý AI bóc tách đơn đặt hàng B2B (xi măng, vật liệu xây dựng) tại Việt Nam. Ngày hiện tại là {today}. " +
+                $"Bạn là trợ lý AI bóc tách đơn đặt hàng B2B (khí gas LPG, xi măng, vật liệu xây dựng) tại Việt Nam. Ngày hiện tại là {today}. " +
                 "Hãy trích xuất thông tin từ tin nhắn chat tự do và trả về DUY NHẤT một JSON object hợp lệ với cấu trúc chính xác sau:\n" +
                 "{\n" +
                 "  \"customerName\": string | null,\n" +
-                "  \"storageName\": string | null,\n" +
+                "  \"unloadPointName\": string | null, // địa điểm/bãi dỡ hàng/công trình nếu có\n" +
+                "  \"storageName\": string | null, // kho xuất hàng nếu có\n" +
+                "  \"vehicleName\": string | null, // biển số hoặc tên/loại xe vận tải (ví dụ 'xe bồn Hino 18 tấn') nếu có\n" +
                 "  \"deliveryDate\": string | null, // định dạng YYYY-MM-DD nếu có đề cập ngày giao (ví dụ 'mai' -> ngày mai, 'hôm nay' -> hôm nay), ngược lại null\n" +
+                "  \"representative\": string | null, // tên người đại diện nhận hàng nếu có\n" +
+                "  \"phone\": string | null, // số điện thoại liên hệ nếu có\n" +
                 "  \"note\": string | null,\n" +
                 "  \"items\": [\n" +
                 "    { \"productName\": string, \"quantity\": number, \"unit\": string | null }\n" +
@@ -198,6 +208,7 @@ namespace DMS.BUSINESS.Services.PO
             var customers = await _customerService.GetAll(activeFilter) ?? [];
             var storages = await _storageService.GetAll(activeFilter) ?? [];
             var products = await _productListService.GetAll(activeFilter) ?? [];
+            var vehicles = await _transportVehicleService.GetAll(activeFilter) ?? [];
 
             if (!string.IsNullOrWhiteSpace(result.RawCustomerName))
             {
@@ -223,6 +234,36 @@ namespace DMS.BUSINESS.Services.PO
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(result.RawUnloadPointName))
+            {
+                var unloadPoints = await _unLoadPointService.GetAll(new UnLoadPointMdFilter
+                {
+                    IsActive = true,
+                    CustomerId = result.CustomerCode
+                }) ?? [];
+
+                var (unloadMatch, unloadConf) = VietnameseFuzzyMatcher.FindBestMatch(
+                    result.RawUnloadPointName,
+                    unloadPoints,
+                    u => [u.Code, u.Name],
+                    minThreshold: 0.45);
+
+                result.UnloadPointConfidence = unloadConf;
+                if (unloadMatch != null)
+                {
+                    result.UnloadPointCode = unloadMatch.Code;
+                    result.UnloadPointName = unloadMatch.Name;
+                    if (unloadConf < 0.7)
+                    {
+                        result.Warnings.Add($"Điểm dỡ hàng '{result.RawUnloadPointName}' khớp với '{result.UnloadPointName}' ({unloadConf:P0}), vui lòng kiểm tra lại.");
+                    }
+                }
+                else
+                {
+                    result.Warnings.Add($"Không tìm thấy điểm dỡ hàng phù hợp với '{result.RawUnloadPointName}'.");
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(result.RawStorageName))
             {
                 var (storageMatch, storageConf) = VietnameseFuzzyMatcher.FindBestMatch(
@@ -244,6 +285,30 @@ namespace DMS.BUSINESS.Services.PO
                 else
                 {
                     result.Warnings.Add($"Không tìm thấy kho xuất hàng phù hợp với '{result.RawStorageName}'.");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.RawVehicleName))
+            {
+                var (vehicleMatch, vehicleConf) = VietnameseFuzzyMatcher.FindBestMatch(
+                    result.RawVehicleName,
+                    vehicles,
+                    v => [v.Code, v.Name, v.TransportTypeName],
+                    minThreshold: 0.45);
+
+                result.VehicleConfidence = vehicleConf;
+                if (vehicleMatch != null)
+                {
+                    result.VehicleCode = vehicleMatch.Code;
+                    result.VehicleName = vehicleMatch.Name;
+                    if (vehicleConf < 0.7)
+                    {
+                        result.Warnings.Add($"Phương tiện '{result.RawVehicleName}' khớp với '{result.VehicleName}' ({vehicleConf:P0}), vui lòng kiểm tra lại.");
+                    }
+                }
+                else
+                {
+                    result.Warnings.Add($"Không tìm thấy phương tiện vận tải phù hợp với '{result.RawVehicleName}'.");
                 }
             }
 
@@ -286,9 +351,15 @@ namespace DMS.BUSINESS.Services.PO
             {
                 RawCustomerName = extracted.CustomerName?.Trim(),
                 CustomerName = extracted.CustomerName?.Trim(),
+                RawUnloadPointName = extracted.UnloadPointName?.Trim(),
+                UnloadPointName = extracted.UnloadPointName?.Trim(),
                 RawStorageName = extracted.StorageName?.Trim(),
                 StorageName = extracted.StorageName?.Trim(),
+                RawVehicleName = extracted.VehicleName?.Trim(),
+                VehicleName = extracted.VehicleName?.Trim(),
                 DeliveryDate = extracted.DeliveryDate?.Trim(),
+                Representative = extracted.Representative?.Trim(),
+                Phone = extracted.Phone?.Trim(),
                 Note = extracted.Note?.Trim(),
                 Items = extracted.Items
                     .Where(i => !string.IsNullOrWhiteSpace(i.ProductName) && i.Quantity > 0)
