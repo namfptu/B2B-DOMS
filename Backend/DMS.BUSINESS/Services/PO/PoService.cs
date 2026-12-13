@@ -66,7 +66,7 @@ namespace DMS.BUSINESS.Services.PO
             _dbContext.ChangeTracker.Clear();
             Status = false;
             MessageObject.Code = "409";
-            MessageObject.Message = "Đơn hàng vừa được người khác cập nhật, vui lòng tải lại dữ liệu mới nhất.";
+            MessageObject.Message = "Dữ liệu đơn hàng hoặc tồn kho vừa được người khác cập nhật, vui lòng tải lại dữ liệu mới nhất.";
             return null;
         }
 
@@ -76,6 +76,44 @@ namespace DMS.BUSINESS.Services.PO
             {
                 _dbContext.Entry(order).Property(x => x.RowVersion).OriginalValue = rowVersion;
             }
+        }
+
+        private void AddInventoryOutboxEvent(
+            string eventType,
+            string storageCode,
+            string materialCode,
+            string orderCode,
+            decimal deltaTotal,
+            decimal deltaHold,
+            TblMdInventory inventory,
+            string? actor,
+            DateTime occurredOn)
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                StorageCode = storageCode,
+                MaterialCode = materialCode,
+                OrderCode = orderCode,
+                DeltaTotalQuantity = deltaTotal,
+                DeltaHoldQuantity = deltaHold,
+                inventory.TotalQuantity,
+                inventory.HoldQuantity,
+                inventory.AvailableQuantity,
+                Actor = actor,
+                OccurredOn = occurredOn
+            });
+
+            _dbContext.TblSysOutboxMessage.Add(new TblSysOutboxMessage
+            {
+                Id = Guid.NewGuid(),
+                EventType = eventType,
+                AggregateType = "INV",
+                AggregateId = $"{storageCode}:{materialCode}",
+                Payload = payload,
+                OccurredOn = occurredOn,
+                RetryCount = 0,
+                Status = "Pending"
+            });
         }
 
         private void AddOutboxEvent(string eventType, TblPoHhk order, string? actor, DateTime occurredOn, object? extraData = null)
@@ -654,10 +692,66 @@ namespace DMS.BUSINESS.Services.PO
                         ?? "SYSTEM";
 
                     ApplyRowVersionIfProvided(order, cancelDto?.RowVersion);
+                    var previousStatus = order.Status;
                     order.Status = "4"; // Đã hủy
                     order.CancelReason = reason;
                     order.CancelBy = actor;
                     order.CancelDate = now;
+
+                    // Giải phóng giữ hàng nếu đơn đã được duyệt trước đó (Status = 3)
+                    if (previousStatus == "3")
+                    {
+                        var storageCode = Clean(order.StorageCode);
+                        if (!string.IsNullOrWhiteSpace(storageCode))
+                        {
+                            var approvedDetails = await _dbContext.TblPoHhkDetail
+                                .Where(d => d.HeaderCode == orderCode && (d.ApproveQuantity ?? 0m) > 0m)
+                                .ToListAsync();
+
+                            var releaseByMaterial = approvedDetails
+                                .GroupBy(d => d.MaterialCode, StringComparer.OrdinalIgnoreCase)
+                                .Select(g => new
+                                {
+                                    MaterialCode = g.Key,
+                                    ApprovedQty = g.Sum(x => x.ApproveQuantity ?? 0m)
+                                })
+                                .Where(x => x.ApprovedQty > 0m)
+                                .ToList();
+
+                            if (releaseByMaterial.Count > 0)
+                            {
+                                var matCodes = releaseByMaterial.Select(x => x.MaterialCode).ToList();
+                                var inventories = await _dbContext.TblMdInventory
+                                    .Where(x => x.StorageCode == storageCode && matCodes.Contains(x.MaterialCode))
+                                    .ToListAsync();
+                                var inventoryMap = inventories.ToDictionary(x => x.MaterialCode, StringComparer.OrdinalIgnoreCase);
+
+                                foreach (var item in releaseByMaterial)
+                                {
+                                    if (inventoryMap.TryGetValue(item.MaterialCode, out var inventory))
+                                    {
+                                        var newHold = Math.Max(0m, inventory.HoldQuantity - item.ApprovedQty);
+                                        var deltaHold = newHold - inventory.HoldQuantity;
+                                        inventory.HoldQuantity = newHold;
+                                        inventory.AvailableQuantity = inventory.TotalQuantity - newHold;
+                                        inventory.UpdateBy = actor;
+                                        inventory.UpdateDate = now;
+
+                                        AddInventoryOutboxEvent(
+                                            "InventoryReleased",
+                                            storageCode,
+                                            inventory.MaterialCode,
+                                            orderCode,
+                                            0m,
+                                            deltaHold,
+                                            inventory,
+                                            actor,
+                                            now);
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     var history = new TblPoHhkHistory
                     {
@@ -818,6 +912,76 @@ namespace DMS.BUSINESS.Services.PO
                     foreach (var (detail, approveQty) in matchedUpdates)
                     {
                         detail.ApproveQuantity = approveQty;
+                    }
+
+                    // Kiểm tra & giữ hàng (Stock Reservation) trong cùng DB Transaction
+                    var storageCode = Clean(order.StorageCode);
+                    if (string.IsNullOrWhiteSpace(storageCode))
+                    {
+                        await transaction.RollbackAsync();
+                        return FailValidation("Đơn hàng chưa có mã kho xuất (StorageCode) để kiểm tra và giữ tồn kho.");
+                    }
+
+                    var qtyByMaterial = matchedUpdates
+                        .Where(x => x.ApproveQty > 0m)
+                        .GroupBy(x => x.Detail.MaterialCode, StringComparer.OrdinalIgnoreCase)
+                        .Select(g => new
+                        {
+                            MaterialCode = g.Key,
+                            ApproveQty = g.Sum(x => x.ApproveQty)
+                        })
+                        .ToList();
+
+                    if (qtyByMaterial.Count > 0)
+                    {
+                        var matCodes = qtyByMaterial.Select(x => x.MaterialCode).ToList();
+                        var inventories = await _dbContext.TblMdInventory
+                            .Where(x => x.StorageCode == storageCode && matCodes.Contains(x.MaterialCode))
+                            .ToListAsync();
+                        var inventoryMap = inventories.ToDictionary(x => x.MaterialCode, StringComparer.OrdinalIgnoreCase);
+
+                        var productNames = await _dbContext.TblMdProductList
+                            .AsNoTracking()
+                            .Where(p => matCodes.Contains(p.Code))
+                            .ToDictionaryAsync(p => p.Code, p => p.Name, StringComparer.OrdinalIgnoreCase);
+
+                        foreach (var item in qtyByMaterial)
+                        {
+                            productNames.TryGetValue(item.MaterialCode, out var matName);
+                            var matLabel = string.IsNullOrWhiteSpace(matName)
+                                ? item.MaterialCode
+                                : $"{matName} ({item.MaterialCode})";
+
+                            if (!inventoryMap.TryGetValue(item.MaterialCode, out var inventory))
+                            {
+                                await transaction.RollbackAsync();
+                                return FailValidation(
+                                    $"Kho '{storageCode}' chưa có dữ liệu tồn kho cho mặt hàng {matLabel}.");
+                            }
+
+                            if (item.ApproveQty > inventory.AvailableQuantity)
+                            {
+                                await transaction.RollbackAsync();
+                                return FailValidation(
+                                    $"Mặt hàng {matLabel} tại kho '{storageCode}' không đủ tồn khả dụng (cần duyệt: {item.ApproveQty:N2}, khả dụng hiện tại: {inventory.AvailableQuantity:N2}).");
+                            }
+
+                            inventory.HoldQuantity += item.ApproveQty;
+                            inventory.AvailableQuantity = inventory.TotalQuantity - inventory.HoldQuantity;
+                            inventory.UpdateBy = actor;
+                            inventory.UpdateDate = now;
+
+                            AddInventoryOutboxEvent(
+                                "InventoryReserved",
+                                storageCode,
+                                inventory.MaterialCode,
+                                orderCode,
+                                0m,
+                                item.ApproveQty,
+                                inventory,
+                                actor,
+                                now);
+                        }
                     }
 
                     order.Status = "3"; // Đã duyệt
@@ -984,6 +1148,88 @@ namespace DMS.BUSINESS.Services.PO
                     foreach (var (detail, realQty) in matchedUpdates)
                     {
                         detail.RealQuantity = realQty;
+                    }
+
+                    // Trừ tồn kho vật lý & giải phóng giữ hàng trong cùng DB Transaction
+                    var storageCode = Clean(order.StorageCode);
+                    if (string.IsNullOrWhiteSpace(storageCode))
+                    {
+                        await transaction.RollbackAsync();
+                        return FailValidation("Đơn hàng chưa có mã kho xuất (StorageCode) để trừ tồn kho.");
+                    }
+
+                    var deliveryByMaterial = details
+                        .GroupBy(d => d.MaterialCode, StringComparer.OrdinalIgnoreCase)
+                        .Select(g => new
+                        {
+                            MaterialCode = g.Key,
+                            ApprovedQty = g.Sum(x => x.ApproveQuantity ?? 0m),
+                            RealQty = g.Sum(x => x.RealQuantity ?? 0m)
+                        })
+                        .Where(x => x.ApprovedQty > 0m || x.RealQty > 0m)
+                        .ToList();
+
+                    if (deliveryByMaterial.Count > 0)
+                    {
+                        var matCodes = deliveryByMaterial.Select(x => x.MaterialCode).ToList();
+                        var inventories = await _dbContext.TblMdInventory
+                            .Where(x => x.StorageCode == storageCode && matCodes.Contains(x.MaterialCode))
+                            .ToListAsync();
+                        var inventoryMap = inventories.ToDictionary(x => x.MaterialCode, StringComparer.OrdinalIgnoreCase);
+
+                        var productNames = await _dbContext.TblMdProductList
+                            .AsNoTracking()
+                            .Where(p => matCodes.Contains(p.Code))
+                            .ToDictionaryAsync(p => p.Code, p => p.Name, StringComparer.OrdinalIgnoreCase);
+
+                        foreach (var item in deliveryByMaterial)
+                        {
+                            productNames.TryGetValue(item.MaterialCode, out var matName);
+                            var matLabel = string.IsNullOrWhiteSpace(matName)
+                                ? item.MaterialCode
+                                : $"{matName} ({item.MaterialCode})";
+
+                            if (!inventoryMap.TryGetValue(item.MaterialCode, out var inventory))
+                            {
+                                await transaction.RollbackAsync();
+                                return FailValidation(
+                                    $"Kho '{storageCode}' chưa có dữ liệu tồn kho cho mặt hàng {matLabel}.");
+                            }
+
+                            if (inventory.TotalQuantity < item.RealQty)
+                            {
+                                await transaction.RollbackAsync();
+                                return FailValidation(
+                                    $"Mặt hàng {matLabel} tại kho '{storageCode}' không đủ tồn kho vật lý để thực xuất (thực xuất: {item.RealQty:N2}, tồn vật lý hiện tại: {inventory.TotalQuantity:N2}).");
+                            }
+
+                            var newTotal = inventory.TotalQuantity - item.RealQty;
+                            var newHold = Math.Max(0m, inventory.HoldQuantity - item.ApprovedQty);
+                            if (newTotal < newHold)
+                            {
+                                await transaction.RollbackAsync();
+                                return FailValidation(
+                                    $"Mặt hàng {matLabel} tại kho '{storageCode}' sau khi xuất ({item.RealQty:N2}) có tồn vật lý ({newTotal:N2}) nhỏ hơn lượng đang giữ cho đơn khác ({newHold:N2}).");
+                            }
+
+                            var deltaHold = newHold - inventory.HoldQuantity;
+                            inventory.TotalQuantity = newTotal;
+                            inventory.HoldQuantity = newHold;
+                            inventory.AvailableQuantity = newTotal - newHold;
+                            inventory.UpdateBy = actor;
+                            inventory.UpdateDate = now;
+
+                            AddInventoryOutboxEvent(
+                                "InventoryDeducted",
+                                storageCode,
+                                inventory.MaterialCode,
+                                orderCode,
+                                -item.RealQty,
+                                deltaHold,
+                                inventory,
+                                actor,
+                                now);
+                        }
                     }
 
                     var customNote = Clean(deliveryDto.Note);
