@@ -202,6 +202,7 @@ namespace DMS.BUSINESS.Services.MD
                 var entity = _mapper.Map<TblMdProductList>(data);
                 await _dbContext.TblMdProductList.AddAsync(entity);
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
 
                 return _mapper.Map<ProductListCreateUpdateDto>(entity);
             }
@@ -247,6 +248,7 @@ namespace DMS.BUSINESS.Services.MD
                 _mapper.Map(data, entity);
                 _dbContext.TblMdProductList.Update(entity);
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
             }
             catch (Exception ex)
             {
@@ -408,10 +410,39 @@ namespace DMS.BUSINESS.Services.MD
             {
                 _dbContext.TblMdProductList.AddRange(newProducts);
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
             }
 
             var dtos = _mapper.Map<List<ProductListDto>>(newProducts);
             return dtos;
+        }
+
+        public override async Task<ProductListDto> Add(IDto dto)
+        {
+            var result = await base.Add(dto);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
+            }
+            return result;
+        }
+
+        public override async Task Update(IDto dto)
+        {
+            await base.Update(dto);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
+            }
+        }
+
+        public override async Task Delete(object code)
+        {
+            await base.Delete(code);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
+            }
         }
 
     }

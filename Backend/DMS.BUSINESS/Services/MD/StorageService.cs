@@ -143,6 +143,7 @@ namespace DMS.BUSINESS.Services.MD
                 entity.IsActive = data.IsActive;
 
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
             }
             catch (Exception ex)
             {
@@ -159,6 +160,7 @@ namespace DMS.BUSINESS.Services.MD
                 {
                     _dbContext.TblMdStorage.Remove(entity);
                     await _dbContext.SaveChangesAsync();
+                    await cacheService.RemoveByPrefixAsync(CachePrefix);
                 }
 
             }
@@ -241,6 +243,7 @@ namespace DMS.BUSINESS.Services.MD
             {
                 _dbContext.TblMdStorage.AddRange(newProducts);
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
             }
             var dtos = _mapper.Map<List<StorageDto>>(newProducts);
 
@@ -272,13 +275,36 @@ namespace DMS.BUSINESS.Services.MD
                     throw new Exception($"Mã kho '{Dto.Code}' đã tồn tại");
 
                 // ✅ Gọi base để lưu
-                return await base.Add(Dto);
+                var result = await base.Add(Dto);
+                if (Status)
+                {
+                    await cacheService.RemoveByPrefixAsync(CachePrefix);
+                }
+                return result;
             }
             catch (Exception ex)
             {
                 Status = false;
                 Exception = ex;
                 return null;
+            }
+        }
+
+        public override async Task Update(IDto dto)
+        {
+            await base.Update(dto);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
+            }
+        }
+
+        public override async Task Delete(object code)
+        {
+            await base.Delete(code);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
             }
         }
 

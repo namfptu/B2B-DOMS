@@ -310,6 +310,7 @@ namespace DMS.BUSINESS.Services.MD
                 try
                 {
                     await _dbContext.SaveChangesAsync();
+                    await cacheService.RemoveByPrefixAsync(CachePrefix);
                 }
                 catch (DbUpdateException ex)
                 {
@@ -361,7 +362,12 @@ namespace DMS.BUSINESS.Services.MD
 
                
                 // ✅ Gọi base để lưu
-                return await base.Add(Dto);
+                var result = await base.Add(Dto);
+                if (Status)
+                {
+                    await cacheService.RemoveByPrefixAsync(CachePrefix);
+                }
+                return result;
             }
             catch (Exception ex)
             {
@@ -431,6 +437,7 @@ namespace DMS.BUSINESS.Services.MD
 
                 _dbContext.TblMdCustomer.Update(entity);
                 await _dbContext.SaveChangesAsync();
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
 
                 return _mapper.Map<CustomerDto>(entity);
             }
@@ -441,6 +448,15 @@ namespace DMS.BUSINESS.Services.MD
                 return null;
             }
         }
+        public override async Task Delete(object code)
+        {
+            await base.Delete(code);
+            if (Status)
+            {
+                await cacheService.RemoveByPrefixAsync(CachePrefix);
+            }
+        }
+
         public async Task<IList<CustomerDto>> GetByCustomerCode(string customerCode)
         {
             try
