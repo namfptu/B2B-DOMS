@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Common;
 using DMS.BUSINESS.Common;
+using DMS.BUSINESS.Common.Cache;
 using DMS.BUSINESS.Dtos.MD;
 using DMS.CORE;
 using DMS.CORE.Entities.MD.Attributes;
@@ -25,13 +26,17 @@ namespace DMS.BUSINESS.Services.MD
         Task<IList<CustomerDto>> GetByCustomerCode(string customerCode);
 
     }
-    public class CustomerService(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor) : GenericService<TblMdCustomer, CustomerDto>(dbContext, mapper), ICustomerService
+    public class CustomerService(AppDbContext dbContext, IMapper mapper, IHttpContextAccessor httpContextAccessor, ICacheService cacheService) : GenericService<TblMdCustomer, CustomerDto>(dbContext, mapper), ICustomerService
     {
+        private const string CachePrefix = "md:customer:";
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(20);
+
         public async Task<IList<CustomerDto>> GetAll(BaseMdFilter filter)
         {
             try
             {
                 var query = _dbContext.TblMdCustomer.AsQueryable();
+                var scopeKey = "all";
 
                 var userName = httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Name)?.Value;
                 if (!string.IsNullOrWhiteSpace(userName))
@@ -42,6 +47,7 @@ namespace DMS.BUSINESS.Services.MD
 
                     if (account != null && string.Equals(account.AccountType, "CUSTOMER", StringComparison.OrdinalIgnoreCase))
                     {
+                        scopeKey = $"user:{userName.Trim().ToLowerInvariant()}";
                         var scopedCustomers = await _dbContext.TblAdAccountCustomer
                             .AsNoTracking()
                             .Where(x => x.UserName == userName && x.IsActive != false)
@@ -53,12 +59,34 @@ namespace DMS.BUSINESS.Services.MD
                     }
                 }
 
+                var canCache = string.IsNullOrWhiteSpace(filter.KeyWord)
+                    && (filter.Fields == null || filter.Fields.Count == 0)
+                    && string.IsNullOrWhiteSpace(filter.SortColumn);
+
+                var cacheKey = $"{CachePrefix}getall:{scopeKey}:active={filter.IsActive?.ToString() ?? "all"}";
+                if (canCache)
+                {
+                    var cached = await cacheService.GetAsync<List<CustomerDto>>(cacheKey);
+                    if (cached != null)
+                    {
+                        Status = true;
+                        return cached;
+                    }
+                }
+
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
                 query = query.OrderByDescending(x => x.CreateDate);
-                return await base.GetAllMd(query, filter);
+                var result = await base.GetAllMd(query, filter);
+
+                if (canCache && Status && result != null)
+                {
+                    await cacheService.SetAsync(cacheKey, result, CacheTtl);
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
@@ -417,10 +445,26 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                var normalizedCode = customerCode?.Trim().ToUpperInvariant() ?? string.Empty;
+                var cacheKey = $"{CachePrefix}code:{normalizedCode}";
+                var cached = await cacheService.GetAsync<List<CustomerDto>>(cacheKey);
+                if (cached != null)
+                {
+                    Status = true;
+                    return cached;
+                }
+
                 var query = _dbContext.Set<TblMdCustomer>().AsQueryable();
                 query = query.Where(x => x.CustomerCode == customerCode);
                 var lstEntity = await query.ToListAsync();
-                return _mapper.Map<List<CustomerDto>>(lstEntity);
+                var result = _mapper.Map<List<CustomerDto>>(lstEntity);
+
+                if (result != null)
+                {
+                    await cacheService.SetAsync(cacheKey, result, CacheTtl);
+                }
+
+                return result;
             }
             catch (Exception ex)
             {

@@ -2,6 +2,7 @@
 using AutoMapper.QueryableExtensions;
 using Common;
 using DMS.BUSINESS.Common;
+using DMS.BUSINESS.Common.Cache;
 using DMS.BUSINESS.Dtos.MD;
 using DMS.CORE;
 using DMS.CORE.Entities.MD;
@@ -30,8 +31,11 @@ namespace DMS.BUSINESS.Services.MD
 
 
     }
-    public class ProductListService(AppDbContext dbContext, IMapper mapper) : GenericService<TblMdProductList, ProductListDto>(dbContext, mapper), IProductListService
+    public class ProductListService(AppDbContext dbContext, IMapper mapper, ICacheService cacheService) : GenericService<TblMdProductList, ProductListDto>(dbContext, mapper), IProductListService
     {
+        private const string CachePrefix = "md:product:";
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(20);
+
         public override async Task<PagedResponseDto> Search(BaseFilter filter)
         {
             return await Search(new ProductListFilter
@@ -50,6 +54,20 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                var canCache = string.IsNullOrWhiteSpace(filter.KeyWord)
+                    && (filter.Fields == null || filter.Fields.Count == 0);
+                var cacheKey = $"{CachePrefix}search:p={filter.CurrentPage}:s={filter.PageSize}:active={filter.IsActive?.ToString() ?? "all"}:type={filter.Type?.Trim() ?? "all"}:sort={filter.SortColumn ?? "default"}:desc={filter.IsDescending?.ToString() ?? "false"}";
+
+                if (canCache)
+                {
+                    var cached = await cacheService.GetAsync<PagedResponseDto>(cacheKey);
+                    if (cached != null)
+                    {
+                        Status = true;
+                        return cached;
+                    }
+                }
+
                 var query = _dbContext.TblMdProductList
                     .Include(p => p.ProductType)
                     .Include(p => p.UnitProduct)
@@ -70,7 +88,14 @@ namespace DMS.BUSINESS.Services.MD
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
                 query = query.OrderByDescending(x => x.CreateDate);
-                return await Paging(query, filter);
+                var result = await Paging(query, filter);
+
+                if (canCache && Status && result != null)
+                {
+                    await cacheService.SetAsync(cacheKey, result, CacheTtl);
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
@@ -85,6 +110,21 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                var canCache = string.IsNullOrWhiteSpace(filter.KeyWord)
+                    && (filter.Fields == null || filter.Fields.Count == 0)
+                    && string.IsNullOrWhiteSpace(filter.SortColumn);
+                var cacheKey = $"{CachePrefix}getall:active={filter.IsActive?.ToString() ?? "all"}";
+
+                if (canCache)
+                {
+                    var cached = await cacheService.GetAsync<List<ProductListDto>>(cacheKey);
+                    if (cached != null)
+                    {
+                        Status = true;
+                        return cached;
+                    }
+                }
+
                 var query = _dbContext.TblMdProductList.Include(p => p.ProductType).Include(p => p.UnitProduct).AsQueryable();
                 if (filter.IsActive.HasValue)
                 {
@@ -95,6 +135,12 @@ namespace DMS.BUSINESS.Services.MD
             .ProjectTo<ProductListDto>(_mapper.ConfigurationProvider)
             .ToListAsync();
                 Status = true;
+
+                if (canCache && result != null)
+                {
+                    await cacheService.SetAsync(cacheKey, result, CacheTtl);
+                }
+
                 return result;
             }
             catch (Exception ex)

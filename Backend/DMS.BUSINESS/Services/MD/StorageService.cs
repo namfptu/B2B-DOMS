@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Common;
 using DMS.BUSINESS.Common;
+using DMS.BUSINESS.Common.Cache;
 using DMS.BUSINESS.Dtos.MD;
 using DMS.CORE;
 using DMS.CORE.Entities.MD;
@@ -24,8 +25,11 @@ namespace DMS.BUSINESS.Services.MD
             //Task CreateInfo(StorageDto data);
             Task DeleteInfo(string id );
     }
-    public class StorageService(AppDbContext dbContext, IMapper mapper) : GenericService<TblMdStorage, StorageDto>(dbContext, mapper), IStorageService
+    public class StorageService(AppDbContext dbContext, IMapper mapper, ICacheService cacheService) : GenericService<TblMdStorage, StorageDto>(dbContext, mapper), IStorageService
     {
+        private const string CachePrefix = "md:storage:";
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(20);
+
         public override async Task<PagedResponseDto> Search(BaseFilter filter)
         {
             try
@@ -57,12 +61,34 @@ namespace DMS.BUSINESS.Services.MD
         {
             try
             {
+                var canCache = string.IsNullOrWhiteSpace(filter.KeyWord)
+                    && (filter.Fields == null || filter.Fields.Count == 0)
+                    && string.IsNullOrWhiteSpace(filter.SortColumn);
+                var cacheKey = $"{CachePrefix}getall:active={filter.IsActive?.ToString() ?? "all"}";
+
+                if (canCache)
+                {
+                    var cached = await cacheService.GetAsync<List<StorageDto>>(cacheKey);
+                    if (cached != null)
+                    {
+                        Status = true;
+                        return cached;
+                    }
+                }
+
                 var query = _dbContext.TblMdStorage.AsQueryable();
                 if (filter.IsActive.HasValue)
                 {
                     query = query.Where(x => x.IsActive == filter.IsActive);
                 }
-                return await base.GetAllMd(query, filter);
+                var result = await base.GetAllMd(query, filter);
+
+                if (canCache && Status && result != null)
+                {
+                    await cacheService.SetAsync(cacheKey, result, CacheTtl);
+                }
+
+                return result;
             }
             catch (Exception ex)
             {
