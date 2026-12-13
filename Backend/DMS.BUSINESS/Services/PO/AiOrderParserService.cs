@@ -1,5 +1,8 @@
 using Common;
+using DMS.BUSINESS.Common;
+using DMS.BUSINESS.Common.Helpers;
 using DMS.BUSINESS.Dtos.PO;
+using DMS.BUSINESS.Services.MD;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System.Net.Http.Headers;
@@ -22,6 +25,9 @@ namespace DMS.BUSINESS.Services.PO
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
         private readonly ILogger<AiOrderParserService> _logger;
+        private readonly ICustomerService _customerService;
+        private readonly IStorageService _storageService;
+        private readonly IProductListService _productListService;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
@@ -35,11 +41,17 @@ namespace DMS.BUSINESS.Services.PO
         public AiOrderParserService(
             IHttpClientFactory httpClientFactory,
             IConfiguration configuration,
-            ILogger<AiOrderParserService> logger)
+            ILogger<AiOrderParserService> logger,
+            ICustomerService customerService,
+            IStorageService storageService,
+            IProductListService productListService)
         {
             _httpClientFactory = httpClientFactory;
             _configuration = configuration;
             _logger = logger;
+            _customerService = customerService;
+            _storageService = storageService;
+            _productListService = productListService;
         }
 
         public async Task<ParsedOrderResultDto?> ParseOrderTextAsync(string rawText, CancellationToken cancellationToken = default)
@@ -93,7 +105,7 @@ namespace DMS.BUSINESS.Services.PO
                 return Fail("AI không trả về dữ liệu hợp lệ.");
             }
 
-            return MapExtractedToResult(extracted);
+            return await ResolveMasterDataAsync(extracted);
         }
 
         private async Task<AiExtractedOrderDto?> CallOpenRouterAsync(
@@ -176,6 +188,96 @@ namespace DMS.BUSINESS.Services.PO
                 _logger.LogWarning(ex, "Failed to parse AI JSON content: {Content}", content);
                 throw new InvalidOperationException("AI trả về định dạng JSON không hợp lệ. Vui lòng thử lại.");
             }
+        }
+
+        private async Task<ParsedOrderResultDto> ResolveMasterDataAsync(AiExtractedOrderDto extracted)
+        {
+            var result = MapExtractedToResult(extracted);
+
+            var activeFilter = new BaseMdFilter { IsActive = true };
+            var customers = await _customerService.GetAll(activeFilter) ?? [];
+            var storages = await _storageService.GetAll(activeFilter) ?? [];
+            var products = await _productListService.GetAll(activeFilter) ?? [];
+
+            if (!string.IsNullOrWhiteSpace(result.RawCustomerName))
+            {
+                var (customerMatch, customerConf) = VietnameseFuzzyMatcher.FindBestMatch(
+                    result.RawCustomerName,
+                    customers,
+                    c => [c.CustomerCode, c.ShortName, c.FullName],
+                    minThreshold: 0.45);
+
+                result.CustomerConfidence = customerConf;
+                if (customerMatch != null)
+                {
+                    result.CustomerCode = customerMatch.CustomerCode;
+                    result.CustomerName = customerMatch.FullName ?? customerMatch.ShortName ?? result.RawCustomerName;
+                    if (customerConf < 0.7)
+                    {
+                        result.Warnings.Add($"Khách hàng '{result.RawCustomerName}' khớp với '{result.CustomerName}' ở mức trung bình ({customerConf:P0}), vui lòng kiểm tra lại.");
+                    }
+                }
+                else
+                {
+                    result.Warnings.Add($"Không tìm thấy khách hàng phù hợp với '{result.RawCustomerName}' trong danh mục.");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.RawStorageName))
+            {
+                var (storageMatch, storageConf) = VietnameseFuzzyMatcher.FindBestMatch(
+                    result.RawStorageName,
+                    storages,
+                    s => [s.Code, s.Name],
+                    minThreshold: 0.45);
+
+                result.StorageConfidence = storageConf;
+                if (storageMatch != null)
+                {
+                    result.StorageCode = storageMatch.Code;
+                    result.StorageName = storageMatch.Name;
+                    if (storageConf < 0.7)
+                    {
+                        result.Warnings.Add($"Kho '{result.RawStorageName}' khớp với '{result.StorageName}' ở mức trung bình ({storageConf:P0}), vui lòng kiểm tra lại.");
+                    }
+                }
+                else
+                {
+                    result.Warnings.Add($"Không tìm thấy kho xuất hàng phù hợp với '{result.RawStorageName}'.");
+                }
+            }
+
+            foreach (var item in result.Items)
+            {
+                var (productMatch, productConf) = VietnameseFuzzyMatcher.FindBestMatch(
+                    item.RawProductName,
+                    products,
+                    p => [p.Code, p.Name],
+                    minThreshold: 0.45);
+
+                item.Confidence = productConf;
+                if (productMatch != null)
+                {
+                    item.MaterialCode = productMatch.Code;
+                    item.MaterialName = productMatch.Name;
+                    item.UnitCode = productMatch.Unit;
+                    item.UnitName = productMatch.UnitProductName ?? productMatch.Unit;
+                    item.IsMatched = true;
+
+                    if (productConf < 0.7)
+                    {
+                        result.Warnings.Add($"Mặt hàng '{item.RawProductName}' khớp với '{item.MaterialName}' ({productConf:P0}), vui lòng kiểm tra lại.");
+                    }
+                }
+                else
+                {
+                    item.IsMatched = false;
+                    result.UnmatchedItems.Add(item.RawProductName);
+                    result.Warnings.Add($"Không tìm thấy mặt hàng '{item.RawProductName}' trong danh mục sản phẩm.");
+                }
+            }
+
+            return result;
         }
 
         protected virtual ParsedOrderResultDto MapExtractedToResult(AiExtractedOrderDto extracted)
