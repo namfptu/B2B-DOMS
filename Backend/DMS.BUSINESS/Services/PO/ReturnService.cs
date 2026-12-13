@@ -4,6 +4,7 @@ using DMS.BUSINESS.Common;
 using DMS.BUSINESS.Dtos.PO;
 using DMS.CORE;
 using DMS.CORE.Entities.AD;
+using DMS.CORE.Entities.MD;
 using DMS.CORE.Entities.PO;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -644,6 +645,82 @@ namespace DMS.BUSINESS.Services.PO
                     foreach (var d in details)
                     {
                         d.ApprovedReturnQuantity = approvedQtyByMaterial[d.MaterialCode];
+                    }
+
+                    // Cộng lại tồn kho vật lý tại kho nhận trả hàng (nếu có StorageCode)
+                    var returnStorageCode = Clean(entity.StorageCode);
+                    if (!string.IsNullOrWhiteSpace(returnStorageCode))
+                    {
+                        var returnByMaterial = details
+                            .GroupBy(d => d.MaterialCode, StringComparer.OrdinalIgnoreCase)
+                            .Select(g => new
+                            {
+                                MaterialCode = g.Key,
+                                ApprovedQty = g.Sum(x => x.ApprovedReturnQuantity ?? 0m)
+                            })
+                            .Where(x => x.ApprovedQty > 0m)
+                            .ToList();
+
+                        if (returnByMaterial.Count > 0)
+                        {
+                            var matCodes = returnByMaterial.Select(x => x.MaterialCode).ToList();
+                            var inventories = await _dbContext.TblMdInventory
+                                .Where(x => x.StorageCode == returnStorageCode && matCodes.Contains(x.MaterialCode))
+                                .ToListAsync();
+                            var inventoryMap = inventories.ToDictionary(x => x.MaterialCode, StringComparer.OrdinalIgnoreCase);
+
+                            foreach (var item in returnByMaterial)
+                            {
+                                if (!inventoryMap.TryGetValue(item.MaterialCode, out var inventory))
+                                {
+                                    inventory = new TblMdInventory
+                                    {
+                                        StorageCode = returnStorageCode,
+                                        MaterialCode = item.MaterialCode,
+                                        TotalQuantity = item.ApprovedQty,
+                                        HoldQuantity = 0m,
+                                        AvailableQuantity = item.ApprovedQty,
+                                        IsActive = true,
+                                        CreateBy = actor,
+                                        CreateDate = now,
+                                    };
+                                    await _dbContext.TblMdInventory.AddAsync(inventory);
+                                }
+                                else
+                                {
+                                    inventory.TotalQuantity += item.ApprovedQty;
+                                    inventory.AvailableQuantity = inventory.TotalQuantity - inventory.HoldQuantity;
+                                    inventory.UpdateBy = actor;
+                                    inventory.UpdateDate = now;
+                                }
+
+                                var invPayload = JsonSerializer.Serialize(new
+                                {
+                                    StorageCode = returnStorageCode,
+                                    MaterialCode = inventory.MaterialCode,
+                                    ReturnCode = returnCode,
+                                    entity.OriginalOrderCode,
+                                    DeltaTotalQuantity = item.ApprovedQty,
+                                    inventory.TotalQuantity,
+                                    inventory.HoldQuantity,
+                                    inventory.AvailableQuantity,
+                                    Actor = actor,
+                                    OccurredOn = now
+                                });
+
+                                _dbContext.TblSysOutboxMessage.Add(new TblSysOutboxMessage
+                                {
+                                    Id = Guid.NewGuid(),
+                                    EventType = "InventoryReturned",
+                                    AggregateType = "INV",
+                                    AggregateId = $"{returnStorageCode}:{inventory.MaterialCode}",
+                                    Payload = invPayload,
+                                    OccurredOn = now,
+                                    RetryCount = 0,
+                                    Status = "Pending"
+                                });
+                            }
+                        }
                     }
 
                     AddOutboxEvent("ReturnApproved", entity, actor, now, new
