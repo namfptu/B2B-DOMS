@@ -26,6 +26,7 @@ import {
   ArrowLeftOutlined,
   DeleteOutlined,
   PlusOutlined,
+  RobotOutlined,
   SaveOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
@@ -35,6 +36,8 @@ import { orderApi } from '@/api/order.api';
 import { productApi } from '@/api/product.api';
 import { storageApi, unLoadPointApi } from '@/api/storage.api';
 import { transportVehicleApi } from '@/api/vehicle.api';
+import { AiOrderParseModal } from '@/components/orders/AiOrderParseModal';
+import type { ParsedOrderResultDto } from '@/types/aiOrder.types';
 import type { CustomerDto } from '@/types/customer.types';
 import type { PoHhkCreateDto, PoHhkDetailItemDto } from '@/types/order.types';
 import type { ProductListDto } from '@/types/product.types';
@@ -83,6 +86,7 @@ export function OrderCreatePage() {
   const [products, setProducts] = useState<ProductListDto[]>([]);
 
   const [items, setItems] = useState<OrderItemRow[]>([createEmptyRow(1)]);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
 
   const selectedCustomerCode = Form.useWatch('customerCode', form);
   const selectedVehicleCode = Form.useWatch('vehicleCode', form);
@@ -207,6 +211,82 @@ export function OrderCreatePage() {
         row.rowKey === rowKey ? { ...row, quantity: Number(value ?? 0) } : row,
       ),
     );
+  };
+
+  const handleApplyAiParsed = (parsed: ParsedOrderResultDto) => {
+    const nextFields: Partial<OrderFormValues> = {};
+
+    if (parsed.customerCode) {
+      const matchedCustomer = customers.find(
+        (c) => c.customerCode === parsed.customerCode,
+      );
+      if (matchedCustomer) {
+        nextFields.customerCode = matchedCustomer.customerCode;
+        nextFields.unloadPointCode = undefined;
+        nextFields.phone = matchedCustomer.phone ?? '';
+        nextFields.email = matchedCustomer.email ?? '';
+      }
+    }
+
+    if (parsed.storageCode) {
+      const matchedStorage = storages.find(
+        (s) => s.code === parsed.storageCode,
+      );
+      if (matchedStorage) {
+        nextFields.storageCode = matchedStorage.code;
+      }
+    }
+
+    if (parsed.deliveryDate) {
+      const parsedDate = dayjs(parsed.deliveryDate);
+      if (
+        parsedDate.isValid() &&
+        !parsedDate.isBefore(dayjs().startOf('day'))
+      ) {
+        nextFields.deliveryDate = parsedDate;
+      }
+    }
+
+    if (parsed.note) {
+      nextFields.note = parsed.note;
+    }
+
+    form.setFieldsValue(nextFields);
+
+    const matchedRows: OrderItemRow[] = [];
+    const seenCodes = new Set<string>();
+    parsed.items.forEach((it, idx) => {
+      if (!it.isMatched || !it.materialCode || seenCodes.has(it.materialCode)) {
+        return;
+      }
+      seenCodes.add(it.materialCode);
+      const product = products.find((p) => p.code === it.materialCode);
+      matchedRows.push({
+        rowKey: `ai-row-${Date.now()}-${idx}`,
+        materialCode: it.materialCode,
+        unitCode: product?.unit ?? it.unitCode ?? '',
+        unitName:
+          product?.unitProductName ?? product?.unit ?? it.unitName ?? '',
+        quantity: it.quantity > 0 ? it.quantity : 1,
+      });
+    });
+
+    if (matchedRows.length > 0) {
+      setItems(matchedRows);
+    }
+
+    if (parsed.unmatchedItems.length > 0 || parsed.warnings.length > 0) {
+      notification.warning({
+        message: 'Đã điền dữ liệu AI — cần rà soát',
+        description:
+          parsed.unmatchedItems.length > 0
+            ? `Các mặt hàng chưa khớp danh mục: ${parsed.unmatchedItems.join(', ')}. Vui lòng bổ sung thủ công nếu cần.`
+            : 'Một số trường khớp ở mức trung bình, vui lòng kiểm tra lại trước khi tạo đơn.',
+        duration: 7,
+      });
+    } else {
+      message.success('Đã tự động điền thông tin đơn hàng từ AI!');
+    }
   };
 
   const totalWeight = useMemo(
@@ -391,6 +471,17 @@ export function OrderCreatePage() {
               Tạo đơn hàng mới (B2B-DOMS)
             </Title>
           </Space>
+        </Col>
+        <Col>
+          <Button
+            type="primary"
+            ghost
+            icon={<RobotOutlined />}
+            onClick={() => setAiModalOpen(true)}
+            disabled={loadingMaster}
+          >
+            ✨ Nhập nhanh bằng AI
+          </Button>
         </Col>
       </Row>
 
@@ -681,6 +772,12 @@ export function OrderCreatePage() {
           </Col>
         </Row>
       </Form>
+
+      <AiOrderParseModal
+        open={aiModalOpen}
+        onCancel={() => setAiModalOpen(false)}
+        onApply={handleApplyAiParsed}
+      />
     </Space>
   );
 }
