@@ -74,6 +74,14 @@ namespace DMS.CORE
                 .Property(p => p.RowVersion)
                 .IsRowVersion();
 
+            // Composite key for inventory balance: (STORAGE_CODE, MATERIAL_CODE)
+            modelBuilder.Entity<TblMdInventory>()
+                .HasKey(i => new { i.StorageCode, i.MaterialCode });
+
+            modelBuilder.Entity<TblMdInventory>()
+                .Property(i => i.RowVersion)
+                .IsRowVersion();
+
             modelBuilder.Entity<TblSysOutboxMessage>()
                 .HasIndex(o => new { o.Status, o.OccurredOn });
         }
@@ -185,6 +193,7 @@ namespace DMS.CORE
         public DbSet<TblMdCustomer> TblMdCustomer { get; set; }
         public DbSet<TblMdCustomerOrg> TblMdCustomerOrg { get; set; }
         public DbSet<TblMdProductType> TblMdProductType { get; set; }
+        public DbSet<TblMdInventory> TblMdInventory { get; set; }
         #endregion
 
         #region Purchase Order (PO)

@@ -5,7 +5,9 @@ using DMS.API.BackgroundServices;
 using DMS.API.Hubs;
 using DMS.API.Middleware;
 using DMS.BUSINESS;
+using DMS.BUSINESS.Common.Cache;
 using DMS.BUSINESS.Services.HUB;
+using StackExchange.Redis;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.IdentityModel.Tokens;
@@ -151,8 +153,29 @@ builder.Services.AddCors(options => options.AddPolicy("AllowFrontend", policy =>
           .WithExposedHeaders("Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition");
 }));
 
-// 9. Memory Cache
+// 9. Memory Cache & Redis Cache
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+{
+    var logger = sp.GetRequiredService<ILogger<Program>>();
+    var redisConnection = builder.Configuration["Redis:Configuration"]
+        ?? builder.Configuration.GetConnectionString("Redis")
+        ?? "localhost:6379,abortConnect=false";
+
+    var options = ConfigurationOptions.Parse(redisConnection);
+    options.AbortOnConnectFail = false;
+
+    try
+    {
+        return ConnectionMultiplexer.Connect(options);
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Could not initialize Redis connection multiplexer. API will run with DB fallback.");
+        return null!;
+    }
+});
+builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 
 // 10. Transactional Outbox Background Worker
 builder.Services.AddHostedService<OutboxProcessorBackgroundService>();

@@ -1285,6 +1285,63 @@ namespace DMS.CORE.Migrations
                     b.ToTable("T_MD_ACCOUNT_TYPE");
                 });
 
+            modelBuilder.Entity("DMS.CORE.Entities.MD.TblMdInventory", b =>
+                {
+                    b.Property<string>("StorageCode")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("STORAGE_CODE");
+
+                    b.Property<string>("MaterialCode")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("MATERIAL_CODE");
+
+                    b.Property<decimal>("AvailableQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("AVAILABLE_QUANTITY");
+
+                    b.Property<string>("CreateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("CREATE_BY");
+
+                    b.Property<DateTime?>("CreateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATE_DATE");
+
+                    b.Property<decimal>("HoldQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("HOLD_QUANTITY");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("IS_ACTIVE");
+
+                    b.Property<decimal?>("MinStockLevel")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("MIN_STOCK_LEVEL");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ROW_VERSION");
+
+                    b.Property<decimal>("TotalQuantity")
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("TOTAL_QUANTITY");
+
+                    b.Property<string>("UpdateBy")
+                        .HasColumnType("VARCHAR(50)")
+                        .HasColumnName("UPDATE_BY");
+
+                    b.Property<DateTime?>("UpdateDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATE_DATE");
+
+                    b.HasKey("StorageCode", "MaterialCode");
+
+                    b.ToTable("T_MD_INVENTORY");
+                });
+
             modelBuilder.Entity("DMS.CORE.Entities.MD.TblMdProductList", b =>
                 {
                     b.Property<string>("Id")

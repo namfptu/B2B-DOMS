@@ -874,6 +874,37 @@ namespace DMS.API.AppCode.Seed
                 }
             }
             await db.SaveChangesAsync();
+
+            // 9. Seed Tồn kho khả dụng ban đầu (INV-01)
+            var inventorySeeds = new List<TblMdInventory>
+            {
+                // Kho tổng Nhà Bè - TP.HCM
+                new() { StorageCode = "KHO-HCM", MaterialCode = "LPG-12KG", TotalQuantity = 500.00m, HoldQuantity = 40.00m, AvailableQuantity = 460.00m, MinStockLevel = 100.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-HCM", MaterialCode = "LPG-45KG", TotalQuantity = 220.00m, HoldQuantity = 20.00m, AvailableQuantity = 200.00m, MinStockLevel = 50.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-HCM", MaterialCode = "LPG-BULK", TotalQuantity = 180.00m, HoldQuantity = 25.00m, AvailableQuantity = 155.00m, MinStockLevel = 30.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-HCM", MaterialCode = "SOL-HEX", TotalQuantity = 12000.00m, HoldQuantity = 0.00m, AvailableQuantity = 12000.00m, MinStockLevel = 2000.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-HCM", MaterialCode = "ACC-VAN", TotalQuantity = 150.00m, HoldQuantity = 0.00m, AvailableQuantity = 150.00m, MinStockLevel = 30.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+
+                // Kho trung chuyển Sóng Thần - Bình Dương (kèm 1 mặt hàng dưới định mức)
+                new() { StorageCode = "KHO-BD", MaterialCode = "LPG-12KG", TotalQuantity = 320.00m, HoldQuantity = 15.00m, AvailableQuantity = 305.00m, MinStockLevel = 80.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-BD", MaterialCode = "LPG-45KG", TotalQuantity = 140.00m, HoldQuantity = 0.00m, AvailableQuantity = 140.00m, MinStockLevel = 40.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-BD", MaterialCode = "LPG-BULK", TotalQuantity = 18.00m, HoldQuantity = 5.00m, AvailableQuantity = 13.00m, MinStockLevel = 20.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-BD", MaterialCode = "SOL-HEX", TotalQuantity = 6500.00m, HoldQuantity = 500.00m, AvailableQuantity = 6000.00m, MinStockLevel = 1500.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+
+                // Kho miền Trung - Liên Chiểu, Đà Nẵng (kèm 1 mặt hàng dưới định mức)
+                new() { StorageCode = "KHO-DN", MaterialCode = "LPG-12KG", TotalQuantity = 260.00m, HoldQuantity = 0.00m, AvailableQuantity = 260.00m, MinStockLevel = 60.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-DN", MaterialCode = "LPG-45KG", TotalQuantity = 95.00m, HoldQuantity = 10.00m, AvailableQuantity = 85.00m, MinStockLevel = 30.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+                new() { StorageCode = "KHO-DN", MaterialCode = "ACC-VAN", TotalQuantity = 12.00m, HoldQuantity = 2.00m, AvailableQuantity = 10.00m, MinStockLevel = 15.00m, IsActive = true, CreateBy = "SYSTEM", CreateDate = now },
+            };
+
+            foreach (var inv in inventorySeeds)
+            {
+                if (!await db.TblMdInventory.AnyAsync(x => x.StorageCode == inv.StorageCode && x.MaterialCode == inv.MaterialCode))
+                {
+                    await db.TblMdInventory.AddAsync(inv);
+                }
+            }
+            await db.SaveChangesAsync();
         }
     }
 }
